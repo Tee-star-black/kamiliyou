@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>KamiliYou | Traditional Fashion & Satin Bonnets</title>
+<meta name="description" content="Discover KamiliYou's collection of Ankara dresses, Seshweshwe tops and satin bonnets. Explore individual designs, save your favourites and enquire about your next piece.">
+<meta property="og:title" content="KamiliYou — The Collection">
+<meta property="og:description" content="Traditional-inspired pieces, expressive prints and satin essentials.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preload" href="assets/fonts/inter-regular.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="assets/fonts/inter-bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a href="#collection" class="skip">Skip to collection</a>
+<header class="site-header">
+ <div class="nav-inner wrapper">
+  <button id="menuToggle" class="icon-button menu-toggle" aria-label="Open menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
+  <a class="wordmark" href="#top" aria-label="KamiliYou home">KamiliYou<span>.</span></a>
+  <nav class="desktop-nav" aria-label="Main navigation"><a href="#collection" data-category="All" class="active">Collection</a><a href="#collection" data-category="Dresses">Dresses</a><a href="#collection" data-category="Tops">Tops</a><a href="#collection" data-category="Bonnets">Bonnets</a></nav>
+  <div class="header-actions">
+   <button id="searchToggle" class="icon-button" title="Search collection" aria-label="Search collection"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+   <button id="savedToggle" class="save-trigger" aria-label="View saved items" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M20.8 8.4c0 4.4-8.8 9.7-8.8 9.7S3.2 12.8 3.2 8.4a4.8 4.8 0 0 1 8.8-2.6 4.8 4.8 0 0 1 8.8 2.6Z"/></svg><span class="saved-label">Saved</span><span id="savedCount">0</span></button>
+  </div>
+ </div>
+</header>
+<main id="top">
+ <section class="hero wrapper" aria-labelledby="hero-title">
+  <div class="hero-copy">
+   <p class="eyebrow">KAMILIYOU COLLECTION</p>
+   <h1 id="hero-title">Made to<br>be seen.</h1>
+   <p class="hero-description">Traditional-inspired fashion that brings colour, character and individuality to your wardrobe.</p>
+   <a class="primary" href="#collection" data-category="All">Shop the collection</a>
+   <div class="hero-caption"><span>Featured design</span><button data-product="orange">Ankara Medallion Dress</button><strong>R350</strong></div>
+  </div>
+  <div class="hero-visual">
+   <button class="hero-art" data-product="orange" aria-label="View the Ankara Medallion Dress">
+    <img src="assets/look-15-md.webp" srcset="assets/look-15-sm.webp 480w, assets/look-15-md.webp 850w, assets/look-15.webp 1052w" sizes="(max-width: 740px) 94vw, (max-width: 1050px) 52vw, 38vw" alt="Orange Ankara dress with matching orange sleeve cuffs, patterned bodice and gathered skirt" width="1052" height="1494" fetchpriority="high">
+   </button>
+   <div class="hero-side">
+    <button class="hero-side-image" data-product="fuchsia" aria-label="View the Fuchsia Seshweshwe Tiered Top"><img src="assets/look-13-sm.webp" srcset="assets/look-13-sm.webp 480w, assets/look-13-md.webp 850w" sizes="20vw" alt="Fuchsia floral tiered top" width="1254" height="1254"></button>
+    <button class="hero-side-image" data-product="bonnets" aria-label="View the Satin Bonnet Collection"><img src="assets/look-05-sm.webp" srcset="assets/look-05-sm.webp 480w, assets/look-05-md.webp 850w" sizes="20vw" alt="A collection of satin bonnets" width="1254" height="1254"></button>
+   </div>
+  </div>
+ </section>
+ <section class="category-section wrapper reveal" aria-labelledby="categoryTitle">
+   <div class="section-heading"><h2 id="categoryTitle">Explore by category</h2></div>
+   <div class="categories">
+    <a class="category-card" href="#collection" data-category="Dresses"><div class="category-photo"><img src="assets/look-08-sm.webp" srcset="assets/look-08-sm.webp 480w, assets/look-08-md.webp 850w" sizes="(max-width:740px) 30vw, 32vw" alt="Red mandala pinafore" width="1122" height="1402" loading="lazy"></div><div class="category-label"><h3>Dresses</h3><span>3 designs</span></div></a>
+    <a class="category-card" href="#collection" data-category="Tops"><div class="category-photo"><img src="assets/look-13-sm.webp" srcset="assets/look-13-sm.webp 480w, assets/look-13-md.webp 850w" sizes="(max-width:740px) 30vw, 32vw" alt="Fuchsia printed tiered top" width="1254" height="1254" loading="lazy"></div><div class="category-label"><h3>Tops</h3><span>4 designs</span></div></a>
+    <a class="category-card" href="#collection" data-category="Bonnets"><div class="category-photo"><img src="assets/look-05-sm.webp" srcset="assets/look-05-sm.webp 480w, assets/look-05-md.webp 850w" sizes="(max-width:740px) 30vw, 32vw" alt="Patterned and lavender satin bonnets" width="1254" height="1254" loading="lazy"></div><div class="category-label"><h3>Bonnets</h3><span>1 collection</span></div></a>
+   </div>
+ </section>
+ <section class="collection wrapper" id="collection" aria-labelledby="collectionTitle">
+  <div class="section-heading collection-heading reveal"><div><h2 id="collectionTitle">The collection</h2><p>Find a piece that feels like you.</p></div></div>
+  <div class="toolbar">
+   <div class="filters" role="group" aria-label="Filter by category"><button data-filter="All" aria-pressed="true">All designs</button><button data-filter="Dresses" aria-pressed="false">Dresses</button><button data-filter="Tops" aria-pressed="false">Tops</button><button data-filter="Bonnets" aria-pressed="false">Bonnets</button></div>
+   <label class="search-box"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Search designs" aria-label="Search designs"></label>
+  </div>
+  <div class="results-line"><span id="resultCount" aria-live="polite"></span><label>Sort by <span class="select-wrap"><select id="sort" aria-label="Sort collection"><option value="featured">Featured</option><option value="name">Name A–Z</option><option value="priced">Priced first</option></select></span></label></div>
+  <div class="products" id="products"></div>
+  <div class="empty" id="empty" hidden><h3>No designs found</h3><p>Try another search or explore the full collection.</p><button id="reset" class="secondary">View all designs</button></div>
+ </section>
+ <section class="editorial wrapper reveal" aria-labelledby="satin-title">
+  <div class="editorial-art"><img src="assets/look-05-md.webp" srcset="assets/look-05-sm.webp 480w, assets/look-05-md.webp 850w, assets/look-05.webp 1254w" sizes="(max-width:740px) 92vw, 50vw" alt="Assorted satin bonnets in printed and lavender fabrics" width="1254" height="1254" loading="lazy"></div>
+  <div class="editorial-copy"><p class="eyebrow">SATIN ESSENTIALS</p><h2 id="satin-title">A little luxury<br>for every day.</h2><p>Explore colourful, patterned satin bonnets and find a favourite from the collection.</p><a class="secondary" href="#collection" data-category="Bonnets">Explore bonnets</a></div>
+ </section>
+
+</main>
+<footer class="site-footer">
+ <div class="wrapper footer-main"><div class="brand-footer"><a class="wordmark" href="#top">KamiliYou<span>.</span></a><p>Traditional-inspired fashion and satin essentials.</p></div><div class="footer-links"><h3>Collection</h3><a href="#collection" data-category="Dresses">Dresses</a><a href="#collection" data-category="Tops">Tops</a><a href="#collection" data-category="Bonnets">Bonnets</a></div><div class="footer-links"><h3>Shopping</h3><button id="footerSaved">Saved designs</button><a href="#collection" data-category="All">Browse all designs</a></div></div>
+ <div class="wrapper footer-bottom"><span>© <span id="year">2026</span> KamiliYou</span><span>South Africa · ZAR</span><button class="back-top" id="backTop">Back to top</button></div>
+</footer>
+<dialog id="menuDialog" class="menu-dialog" aria-label="Navigation menu"><div class="dialog-top"><a class="wordmark" href="#top">KamiliYou<span>.</span></a><button class="close" data-close aria-label="Close menu">×</button></div><nav aria-label="Mobile navigation"><a href="#collection" data-category="All">Collection</a><a href="#collection" data-category="Dresses">Dresses</a><a href="#collection" data-category="Tops">Tops</a><a href="#collection" data-category="Bonnets">Bonnets</a></nav></dialog>
+<dialog id="productDialog" class="product-dialog" aria-label="Design details"><div class="dialog-top"><span>Design details</span><button class="close" data-close aria-label="Close design details">×</button></div><div id="productDetail" class="detail-grid"></div></dialog>
+<dialog id="savedDialog" class="saved-dialog" aria-label="Saved designs"><div class="dialog-top"><h2>Saved designs <span id="savedDialogCount"></span></h2><button class="close" data-close aria-label="Close saved designs">×</button></div><div id="savedList"></div><div class="saved-actions"><button class="primary" id="copySaved">Copy saved list</button><p id="copyStatus" role="status"></p></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js" defer></script>
+</body>
+</html>
