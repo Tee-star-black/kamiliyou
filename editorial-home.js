@@ -5,14 +5,15 @@
   if (!stage) return;
   const sticky = stage.querySelector('.campaign-sticky');
   const word = stage.querySelector('.campaign-word');
+  const textile = stage.querySelector('.campaign-textile');
   const photo = stage.querySelector('.campaign-photo');
   const image = photo.querySelector('img');
   const caption = stage.querySelector('.campaign-caption');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const mobile = matchMedia('(max-width:740px)');
+  const mobile = matchMedia('(max-width:900px)');
   let start = 0, span = 0, height = 0, frame = 0, last = -1, enabled = false;
   const clamp = p => Math.min(1, Math.max(0, p));
-  const reset = () => [word, photo, image, caption].forEach(el => el.style.removeProperty('transform'));
+  const reset = () => [word, photo, image, caption, textile].forEach(el => el.style.removeProperty('transform'));
   function draw() {
     frame = 0;
     if (!enabled) return;
@@ -20,12 +21,14 @@
     if (p === last) return;
     last = p;
     if (mobile.matches) {
+      textile.style.transform = 'translate3d(0,' + (-p * height * .035).toFixed(2) + 'px,0) scale(1.025)';
       word.style.transform = 'translate3d(0,' + (-p * height * .085).toFixed(2) + 'px,0)';
       photo.style.transform = 'scale(' + (1 + .045 * p).toFixed(4) + ')';
       image.style.transform = 'scale(' + (1 + .07 * p).toFixed(4) + ')';
     } else {
+      textile.style.transform = 'translate3d(0,' + (-p * height * .075).toFixed(2) + 'px,0) scale(' + (1.025 + .035*p).toFixed(4) + ')';
       word.style.transform = 'translate3d(0,' + (-p * height * .29).toFixed(2) + 'px,0) scale(' + (1 + .06*p).toFixed(4) + ')';
-      photo.style.transform = 'translate3d(0,' + (-p * height * .13).toFixed(2) + 'px,0) scale(' + (1 + .18*p).toFixed(4) + ')';
+      photo.style.transform = 'translate3d(0,' + (-p * height * .13).toFixed(2) + 'px,0) scale(' + (1 + .115*p).toFixed(4) + ')';
       image.style.transform = 'scale(' + (1 + .045*p).toFixed(4) + ')';
       caption.style.transform = 'translate3d(0,' + (-p * height * .06).toFixed(2) + 'px,0)';
     }

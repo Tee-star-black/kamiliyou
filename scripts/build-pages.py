@@ -137,6 +137,7 @@ arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12
 home=f'''
 <section class="campaign-stage" aria-label="KamiliYou campaign">
   <div class="campaign-sticky">
+    <div class="campaign-textile" aria-hidden="true"></div>
     <div class="campaign-word" aria-hidden="true">KamiliYou.</div>
     <a class="campaign-photo" href="product-orange.html" aria-label="Discover the Ankara Medallion Dress">{editorial_image("campaign","Two women in emerald and orange Ankara Medallion dresses",loading="eager",sizes="(max-width:740px) 100vw, 70vw")}</a>
     <div class="campaign-caption">
