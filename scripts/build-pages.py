@@ -1,7 +1,8 @@
 """Generate the static KamiliYou pages. Usage: python scripts/build-pages.py [output-directory]."""
 from pathlib import Path
 from html import escape
-import json, sys
+import json, sys, re, hashlib
+from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(sys.argv[1]) if len(sys.argv)>1 else (ROOT/"dist" if (ROOT/"dist").is_dir() else ROOT)
@@ -16,6 +17,21 @@ dict(id="summer",name="Double-Layered Summer Top",category="Tops",images=[2,3],d
 dict(id="tiered-red",name="Red Tiered Babydoll Top",category="Tops",images=[14,9],description="A red circular-pattern print with shoulder bows and a gathered babydoll silhouette. The gallery includes a simpler single-layer reference."),
 dict(id="sage",name="Sage Pinafore with Side Bows",category="Dresses",images=[10],description="A sage and charcoal pinafore-style dress with contrasting panels, a full skirt and side-tie bows."),
 ]
+for product in products:
+    product["slug"]=re.sub(r"[^a-z0-9]+","-",product["name"].lower()).strip("-")
+product_routes={f"product-{p['id']}.html":f"/products/{p['slug']}/" for p in products}
+def route(filename):
+    if filename=="index.html": return "/"
+    if filename in product_routes: return product_routes[filename]
+    return "/"+filename.removesuffix(".html")+"/"
+def site_href(value):
+    parts=urlsplit(value)
+    if parts.scheme or parts.netloc or not parts.path: return value
+    if parts.path.endswith(".html"):
+        return urlunsplit(("", "", route(parts.path),parts.query,parts.fragment))
+    if not parts.path.startswith("/"):return "/"+value
+    return value
+
 (OUT/"catalog.js").write_text("// Edit product descriptions and confirmed prices in scripts/build-pages.py, then regenerate.\nwindow.CATALOG = "+json.dumps(products,ensure_ascii=False,indent=2)+";\n")
 icons={
 "menu":'<path d="M3 7h18M3 12h18M3 17h18"/>',
@@ -33,18 +49,21 @@ def navlink(path,label,active):return f'<a href="{path}"{" aria-current=\"page\"
 links=[("shop.html","Shop all"),("dresses.html","Dresses"),("tops.html","Tops"),("bonnets.html","Bonnets")]
 def shell(filename,title,description,body,page,product="",active=""):
     nav="".join(navlink(path,label,active) for path,label in links)
+    desktop_nav="".join(navlink(path,label,active or filename) for path,label in [("index.html","Home"),*links,("about.html","About")])
+    mobile_nav="".join(navlink(path,label,active or filename) for path,label in [("index.html","Home"),*links,("about.html","About"),("wishlist.html","Wishlist"),("cart.html","Shopping bag"),("help.html","Shopping help"),("delivery.html","Delivery &amp; returns")])
     meta=escape(description,quote=True)
+    asset_version=lambda name:hashlib.sha256((OUT/name).read_bytes()).hexdigest()[:12]
     main=f'''<!doctype html>
 <html lang="en-ZA">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>{escape(title)} | KamiliYou</title><meta name="description" content="{meta}">
-<link rel="canonical" href="https://kamiliyou.co.za/{filename if filename != 'index.html' else ''}">
+<link rel="canonical" href="https://kamiliyou.co.za{route(filename)}">
 <meta property="og:title" content="{escape(title,quote=True)} | KamiliYou"><meta property="og:description" content="{meta}"><meta property="og:type" content="website">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="assets/fonts/inter-regular.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css">
-<script src="catalog.js" defer></script><script src="app.js" defer></script>
+<link rel="stylesheet" href="style.css?v={asset_version('style.css')}">
+<script src="catalog.js?v={asset_version('catalog.js')}" defer></script><script src="app.js?v={asset_version('app.js')}" defer></script>
 </head>
 <body data-page="{page}" data-product="{product}">
 <a class="skip" href="#main">Skip to content</a>
@@ -52,9 +71,9 @@ def shell(filename,title,description,body,page,product="",active=""):
 <div class="wrapper nav-inner">
 <button class="icon-button menu-toggle" data-menu aria-label="Open menu" aria-haspopup="dialog">{icon("menu")}</button>
 <a class="wordmark" href="index.html" aria-label="KamiliYou home">KamiliYou<span>.</span></a>
-<nav class="desktop-nav" aria-label="Main navigation">{nav}</nav>
+<nav class="desktop-nav" aria-label="Main navigation">{desktop_nav}</nav>
 <div class="header-actions">
-<a class="icon-button search-action" href="shop.html?search=1#search" aria-label="Search catalogue">{icon("search")}</a>
+<a class="icon-button search-action" href="search.html" aria-label="Search catalogue">{icon("search")}</a>
 <a class="icon-button wishlist-action" href="wishlist.html" aria-label="Wishlist">{icon("heart")}<span class="counter" data-wishlist-count hidden>0</span></a>
 <a class="icon-button bag-action" href="cart.html" aria-label="Shopping bag">{icon("bag")}<span class="counter" data-cart-count>0</span></a>
 </div>
@@ -64,13 +83,22 @@ def shell(filename,title,description,body,page,product="",active=""):
 <footer class="site-footer"><div class="wrapper footer-grid">
 <div class="footer-brand"><a class="wordmark" href="index.html">KamiliYou<span>.</span></a><p>Traditional-inspired fashion and satin essentials.</p></div>
 <div class="footer-links"><h3>Shop</h3>{nav}</div>
-<div class="footer-links"><h3>Information</h3><a href="about.html">About KamiliYou</a><a href="help.html">Shopping &amp; sizing</a><a href="help.html#delivery">Delivery &amp; returns</a></div>
+<div class="footer-links"><h3>Information</h3><a href="about.html">About KamiliYou</a><a href="help.html">Shopping &amp; sizing</a><a href="delivery.html">Delivery &amp; returns</a></div>
 <div class="footer-links"><h3>Your shopping</h3><a href="cart.html">Shopping bag</a><a href="wishlist.html">Wishlist</a><a href="order.html">Order enquiry</a></div>
 </div><div class="wrapper footer-bottom"><span>© <span data-year>2026</span> KamiliYou</span><span>South Africa · ZAR</span></div></footer>
-<dialog class="menu-dialog" id="menu"><div class="drawer-head"><a class="wordmark" href="index.html">KamiliYou<span>.</span></a><button class="icon-button" data-close aria-label="Close menu">{icon("close")}</button></div><nav aria-label="Mobile navigation"><a href="index.html">Home</a>{nav}<a href="wishlist.html">Wishlist</a><a href="cart.html">Shopping bag</a><a href="about.html">About</a><a href="help.html">Shopping help</a></nav></dialog>
+<dialog class="menu-dialog" id="menu"><div class="drawer-head"><a class="wordmark" href="index.html">KamiliYou<span>.</span></a><button class="icon-button" data-close aria-label="Close menu">{icon("close")}</button></div><nav aria-label="Mobile navigation">{mobile_nav}</nav></dialog>
 <div class="toast" role="status" aria-live="polite" hidden><span data-toast-text></span><a href="cart.html" data-toast-cart hidden>View bag</a></div>
 </body></html>'''
+    # Root-relative routes and assets are deliberate: no nested page can resolve
+    # a navigation link relative to its current directory.
+    main=re.sub(r'href="([^"]+)"',lambda match:'href="'+site_href(match.group(1))+'"',main)
+    main=re.sub(r'src="([^"]+)"',lambda match:'src="'+site_href(match.group(1))+'"',main)
+    main=re.sub(r'srcset="([^"]+)"',lambda match:'srcset="'+re.sub(r'(?<!/)assets/','/assets/',match.group(1))+'"',main)
     (OUT/filename).write_text(main)
+    if filename!="index.html":
+        destination=OUT/route(filename).strip("/")
+        destination.mkdir(parents=True,exist_ok=True)
+        (destination/"index.html").write_text(main)
 def breadcrumb(last,category=None):
     return f'<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span>{f"<a href=\"{category.lower()}.html\">{category}</a><span>/</span>" if category else ""}<span aria-current="page">{escape(last)}</span></nav>'
 def pagehead(title,sub):
@@ -88,18 +116,18 @@ home=f'''
 <section class="wrapper editorial section"><a class="editorial-art" href="bonnets.html">{image(5,"A collection of satin bonnets")}</a><div class="editorial-copy"><h2>A little luxury<br>for every day.</h2><p>Explore colourful, patterned satin bonnets and find a print that feels like you.</p><a class="secondary" href="bonnets.html">Shop bonnets</a></div></section>
 '''
 shell("index.html","Traditional Fashion & Satin Bonnets","Explore KamiliYou's collection of expressive traditional fashion and satin bonnets.",home,"home")
-for cat in ["All","Dresses","Tops","Bonnets"]:
+for cat in ["All","Dresses","Tops","Bonnets","Search"]:
     title="Shop all" if cat=="All" else cat
     filename="shop.html" if cat=="All" else f"{cat.lower()}.html"
-    desc={"All":"Explore the complete collection.","Dresses":"Statement prints, gathered silhouettes and beautiful details.","Tops":"Playful prints and versatile, flowing silhouettes.","Bonnets":"Colourful satin essentials for your everyday routine."}[cat]
+    desc={"All":"Explore the complete collection.","Dresses":"Statement prints, gathered silhouettes and beautiful details.","Tops":"Playful prints and versatile, flowing silhouettes.","Bonnets":"Colourful satin essentials for your everyday routine.","Search":"Search the collection by product, print or category."}[cat]
     body=pagehead(title,desc)+f'''
-<section class="wrapper shop-section" data-category="{cat}">
+<section class="wrapper shop-section" data-category="{'All' if cat=='Search' else cat}">
 <div class="toolbar"><nav class="filters" aria-label="Product categories">{''.join(navlink(p,l,filename) for p,l in links)}</nav><label class="search-box">{icon("search")}<input id="search" type="search" placeholder="Search products" aria-label="Search products"></label></div>
 <div class="results-line"><span id="resultCount" aria-live="polite"></span><label>Sort by <select id="sort" aria-label="Sort products"><option value="featured">Featured</option><option value="name">Name A–Z</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label></div>
 <div class="products" id="products"></div>
 <div class="empty" id="empty" hidden><h2>No products found</h2><p>Try another search or explore the full collection.</p><a class="secondary" href="shop.html">Shop all</a></div>
 </section>'''
-    shell(filename,title,desc,body,"shop",active=filename)
+    shell(filename,title,desc,body,"search" if cat=="Search" else "shop",active=filename)
 for p in products:
     title=p["name"]
     price="R"+str(p["price"]) if "price" in p else "Price on request"
@@ -114,7 +142,7 @@ for p in products:
 </form>
 <p class="availability-note">Your size or design preference will be confirmed before ordering. No payment is taken on this website.</p>
 <details class="product-accordion"><summary>Product details</summary><p>{escape(p["description"])} Product photographs illustrate the design; confirm fabric and finish when enquiring.</p></details>
-<details class="product-accordion"><summary>Delivery &amp; returns</summary><p>Delivery options, costs, lead times and returns terms will be confirmed with you before an order is agreed. <a href="help.html#delivery">Read shopping help</a>.</p></details>
+<details class="product-accordion"><summary>Delivery &amp; returns</summary><p>Delivery options, costs, lead times and returns terms will be confirmed with you before an order is agreed. <a href="delivery.html">Read shopping help</a>.</p></details>
 </div></div></section>
 <section class="wrapper section related"><div class="section-heading"><h2>You may also like</h2><a class="text-link" href="shop.html">Shop all</a></div><div class="products" id="related"></div></section>'''
     shell(f'product-{p["id"]}.html',title,p["description"],body,"product",p["id"],f'{p["category"].lower()}.html')
@@ -122,9 +150,12 @@ shell("wishlist.html","Wishlist","Save your favourite KamiliYou designs.",pagehe
 shell("cart.html","Shopping bag","Review the pieces you want to order.",pagehead("Shopping bag","Review your selections before preparing an order enquiry.")+'''<section class="wrapper cart-section"><div id="cartContent" class="commerce-grid"><div><div class="cart-table-header"><span>Product</span><span>Quantity</span><span>Subtotal</span></div><div id="cartItems"></div><a class="text-link continue" href="shop.html">Continue shopping</a></div><aside class="summary" id="cartSummary"></aside></div><div class="empty" id="cartEmpty" hidden><h2>Your bag is empty</h2><p>Discover traditional fashion and satin essentials in the collection.</p><a class="primary" href="shop.html">Start shopping</a></div></section>''',"cart")
 shell("order.html","Order enquiry","Prepare an order enquiry for KamiliYou. No payment is processed.",pagehead("Order enquiry","Confirm your selections and prepare a request. This is not a confirmed order.")+'''<section class="wrapper order-section"><div id="orderContent" class="commerce-grid"><div class="order-form"><h2>Your details</h2><form id="orderForm"><label for="customerName">Name <span>(optional)</span></label><input id="customerName" name="name" autocomplete="given-name" placeholder="Your name" maxlength="100"><label for="deliveryArea">Town / suburb <span>(optional)</span></label><input id="deliveryArea" name="area" autocomplete="address-level2" placeholder="Where would you like delivery?" maxlength="120"><label for="notes">Additional requests <span>(optional)</span></label><textarea id="notes" rows="4" maxlength="500" placeholder="Colour, fabric, sizing or delivery questions"></textarea><p class="form-note">Details are used only to prepare this enquiry on your device. No payment or order is submitted automatically.</p><button class="primary" type="submit">Prepare order enquiry</button></form><div id="enquiryResult" class="enquiry-result" hidden><h2>Review your enquiry</h2><p id="enquiryHint">Copy or download your request. It has not been sent to KamiliYou.</p><textarea id="enquiryText" readonly aria-label="Prepared enquiry" rows="11"></textarea><div class="enquiry-actions"><button class="primary" id="copyOrder">Copy enquiry</button><button class="secondary" id="downloadOrder">Download enquiry</button><a class="secondary" id="whatsappOrder" target="_blank" rel="noopener noreferrer" hidden>Open WhatsApp</a></div><p class="form-note" id="enquiryStatus" role="status"></p></div></div><aside class="summary" id="orderSummary"></aside></div><div class="empty" id="orderEmpty" hidden><h2>Nothing in your bag yet</h2><p>Add a product before preparing an enquiry.</p><a class="primary" href="shop.html">Browse products</a></div></section>''',"order")
 shell("about.html","About us","Discover KamiliYou traditional-inspired fashion and satin essentials.",f'''<section class="wrapper info-page">{breadcrumb("About")}<div class="about-layout"><div><h1>Style with<br>individuality.</h1><p>KamiliYou is a collection of traditional-inspired fashion and satin essentials. The pieces bring expressive colour, familiar prints and beautiful silhouettes together for occasions and everyday wear.</p><p>Explore our Ankara dresses, Seshweshwe-inspired tops and satin bonnet designs, and choose the pieces that feel like you.</p><a class="primary" href="shop.html">Explore the collection</a></div>{image(15,"KamiliYou Ankara Medallion Dress",loading="eager")}</div></section>''',"about")
-shell("help.html","Shopping help","Find out how to prepare an order enquiry, request sizing and confirm delivery.",pagehead("Shopping help","Everything you need to browse and enquire about your order.")+'''<section class="wrapper info-page faq"><h2>Ordering</h2><details open><summary>How do I order?</summary><p>Browse products, select your preferred size or design, and add your selections to your bag. Review your bag and prepare an order enquiry to copy or download. An enquiry is not an accepted order, and the website does not collect payments.</p></details><details><summary>Why do some pieces say “Price on request”?</summary><p>A confirmed price is not yet available for every design. Items without a price can still be added to your bag, and their price will need to be agreed before ordering.</p></details><details><summary>How do I choose my size?</summary><p>Select a preferred size on the product page or add a note to your enquiry. Sizes, measurements and availability must be confirmed before placing your order.</p></details><h2 id="delivery">Delivery &amp; returns</h2><details><summary>How much does delivery cost?</summary><p>Delivery methods, areas, fees and estimated timing have not yet been published. Include your town or suburb in your enquiry so the options can be confirmed before you agree to an order.</p></details><details><summary>What is the returns policy?</summary><p>KamiliYou's specific returns and exchanges terms have not yet been supplied. Confirm the applicable terms before ordering.</p></details><h2>Need to prepare an enquiry?</h2><p>Add the products you are interested in to your shopping bag and prepare a single request.</p><a class="primary" href="shop.html">Shop the collection</a></section>''',"help")
+shell("help.html","Shopping help","Find out how to prepare an order enquiry, request sizing and confirm delivery.",pagehead("Shopping help","Everything you need to browse and enquire about your order.")+'''<section class="wrapper info-page faq"><h2>Ordering</h2><details open><summary>How do I order?</summary><p>Browse products, select your preferred size or design, and add your selections to your bag. Review your bag and prepare an order enquiry to copy or download. An enquiry is not an accepted order, and the website does not collect payments.</p></details><details><summary>Why do some pieces say “Price on request”?</summary><p>A confirmed price is not yet available for every design. Items without a price can still be added to your bag, and their price will need to be agreed before ordering.</p></details><details><summary>How do I choose my size?</summary><p>Select a preferred size on the product page or add a note to your enquiry. Sizes, measurements and availability must be confirmed before placing your order.</p></details><h2>Delivery &amp; returns</h2><p>Confirm delivery costs and returns terms before ordering.</p><a class="text-link" href="delivery.html">View delivery &amp; returns</a><h2>Need to prepare an enquiry?</h2><p>Add the products you are interested in to your shopping bag and prepare a single request.</p><a class="primary" href="shop.html">Shop the collection</a></section>''',"help")
 
-# Public-facing indexing files use the intended custom domain; the private preview remains private.
-indexable=["index.html","shop.html","dresses.html","tops.html","bonnets.html","about.html","help.html"]+[f"product-{p['id']}.html" for p in products]
-(OUT/"sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'<url><loc>https://kamiliyou.co.za/{name if name!="index.html" else ""}</loc></url>\n' for name in indexable)+'</urlset>\n')
-(OUT/"robots.txt").write_text("User-agent: *\nDisallow: /cart.html\nDisallow: /wishlist.html\nDisallow: /order.html\nSitemap: https://kamiliyou.co.za/sitemap.xml\n")
+shell("delivery.html","Delivery & returns","Find out how delivery and returns terms are confirmed.",pagehead("Delivery &amp; returns","Confirm the delivery and return arrangements before agreeing to an order.")+'''<section class="wrapper info-page faq"><h2>Delivery</h2><details><summary>How much does delivery cost?</summary><p>Delivery methods, areas, fees and estimated timing have not yet been published. Include your town or suburb in your enquiry so the options can be confirmed before you agree to an order.</p></details><h2>Returns</h2><details><summary>What is the returns policy?</summary><p>KamiliYou's specific returns and exchanges terms have not yet been supplied. Confirm the applicable terms before ordering.</p></details><p>For questions about sizing and ordering, see <a class="text-link" href="help.html">Shopping help</a>.</p><a class="primary" href="shop.html">Continue shopping</a></section>''',"delivery")
+
+# The old .html addresses remain compatible; the actual navigation uses
+# index.html in each directory and the canonical URL is always the clean route.
+indexable=["index.html","shop.html","dresses.html","tops.html","bonnets.html","about.html","help.html","delivery.html"]+[f"product-{p['id']}.html" for p in products]
+(OUT/"sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'<url><loc>https://kamiliyou.co.za{route(name)}</loc></url>\n' for name in indexable)+'</urlset>\n')
+(OUT/"robots.txt").write_text("User-agent: *\nDisallow: /cart/\nDisallow: /wishlist/\nDisallow: /order/\nDisallow: /search/\nDisallow: /cart.html\nDisallow: /wishlist.html\nDisallow: /order.html\nDisallow: /search.html\nSitemap: https://kamiliyou.co.za/sitemap.xml\n")

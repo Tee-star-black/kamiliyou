@@ -1,5 +1,10 @@
 User-agent: *
+Disallow: /cart/
+Disallow: /wishlist/
+Disallow: /order/
+Disallow: /search/
 Disallow: /cart.html
 Disallow: /wishlist.html
 Disallow: /order.html
+Disallow: /search.html
 Sitemap: https://kamiliyou.co.za/sitemap.xml

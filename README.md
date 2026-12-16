@@ -11,13 +11,20 @@ python -m http.server 8000
 
 Open http://localhost:8000. In the Sites development checkout, serve `dist/` instead.
 
-## Pages
+## Pages and navigation
+
+The storefront uses actual HTML documents at clean, root-relative URLs: `/`,
+`/shop/`, `/dresses/`, `/tops/`, `/bonnets/`, `/about/`, `/search/`,
+`/wishlist/`, `/cart/`, `/order/`, `/help/` and `/delivery/`. Each product has
+its own directory under `/products/<product-slug>/`. Legacy flat HTML pages
+remain compatible. All navigation links load documents, not homepage sections.
+Deploy at the domain root with index.html enabled for directory URLs.
 
 - Homepage, shop all, dresses, tops and bonnets
 - Eight individually addressable product detail pages
 - Wishlist and shopping bag
 - Order enquiry with a copyable/downloadable summary
-- About and shopping help
+- About, dedicated search, shopping help and delivery & returns
 
 Product pages support gallery selection, image zoom, preferred size or print,
 quantity, wishlist, and add to bag. Cart quantities and wishlist are stored

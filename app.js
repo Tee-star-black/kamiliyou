@@ -6,8 +6,8 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const find=id=>products.find(p=>p.id===id);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const imageWidths={0:1254,1:1312,2:1122,3:1123,4:1254,5:1254,8:1122,9:1086,10:1000,11:1288,12:1230,13:1254,14:1122,15:1052};
-const asset=(n,size='')=>'assets/look-'+String(n).padStart(2,'0')+(size?'-'+size:'')+'.webp';
-const url=p=>'product-'+p.id+'.html';
+const asset=(n,size='')=>'/assets/look-'+String(n).padStart(2,'0')+(size?'-'+size:'')+'.webp';
+const url=p=>'/products/'+p.slug+'/';
 const money=n=>'R'+Number(n).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
 const price=p=>typeof p.price==='number'?money(p.price):'Price on request';
 const heart='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.4c0 4.4-8.8 9.7-8.8 9.7S3.2 12.8 3.2 8.4a4.8 4.8 0 0 1 8.8-2.6 4.8 4.8 0 0 1 8.8 2.6Z"/></svg>';
@@ -48,7 +48,7 @@ function renderShop(){const section=$('.shop-section');if(!section)return;
  if(order==='low'||order==='high')items.sort((a,b)=>a.price==null?b.price==null?0:1:b.price==null?-1:order==='low'?a.price-b.price:b.price-a.price);
  cards($('#products'),items);$('#resultCount').textContent=items.length+' '+(items.length===1?'product':'products');$('#empty').hidden=!!items.length;
 }
-if($('#products')){const params=new URLSearchParams(location.search);$('#search').value=params.get('q')||'';$('#search').addEventListener('input',renderShop);$('#sort').addEventListener('change',renderShop);renderShop();if(params.get('search')==='1')$('#search').focus()}
+if($('#products')){const params=new URLSearchParams(location.search);$('#search').value=params.get('q')||'';$('#search').addEventListener('input',renderShop);$('#sort').addEventListener('change',renderShop);renderShop();if(params.get('search')==='1'||document.body.dataset.page==='search')$('#search').focus({preventScroll:true})}
 function renderWishlist(){const items=products.filter(p=>saved.has(p.id));cards($('#wishlist'),items);$('#wishlistEmpty').hidden=!!items.length}
 if($('#wishlist'))renderWishlist();
 function add(id,option,qty){const p=find(id);if(!p)return;const existing=cart.find(l=>l.id===id&&l.option===option);if(existing)existing.qty=clamp(existing.qty+qty);else cart.push({id,option,qty:clamp(qty)});
@@ -68,7 +68,7 @@ if($('#productForm')){
  $('#zoom').addEventListener('click',()=>{const on=$('#galleryWrap').classList.toggle('zoomed');$('#zoom').setAttribute('aria-pressed',String(on));$('#zoom').textContent=on?'Zoom −':'Zoom +'});
 }
 function stats(){return cart.reduce((acc,line)=>{const p=find(line.id);acc.count+=line.qty;if(p.price==null)acc.unknown+=line.qty;else acc.total+=p.price*line.qty;return acc},{count:0,total:0,unknown:0})}
-function totals(checkout){const s=stats();return `<h2>Order summary</h2><div class="summary-line"><span>Items</span><strong>${s.count}</strong></div><div class="summary-line"><span>Priced subtotal</span><strong>${s.count===s.unknown?'—':money(s.total)}</strong></div>${s.unknown?`<div class="summary-line"><span>Price on request</span><span>${s.unknown} item${s.unknown===1?'':'s'}</span></div>`:''}<div class="summary-line"><span>Delivery</span><span>To be confirmed</span></div><div class="summary-total"><span>${s.unknown?'Total to be confirmed':'Subtotal before delivery'}</span><strong>${s.unknown?'—':money(s.total)}</strong></div><p class="form-note">Prices, availability and delivery will be confirmed before ordering. No payment is taken online.</p>${checkout?'<a class="text-link" href="cart.html">Edit shopping bag</a>':'<a class="primary" href="order.html">Continue to order enquiry</a>'}`}
+function totals(checkout){const s=stats();return `<h2>Order summary</h2><div class="summary-line"><span>Items</span><strong>${s.count}</strong></div><div class="summary-line"><span>Priced subtotal</span><strong>${s.count===s.unknown?'—':money(s.total)}</strong></div>${s.unknown?`<div class="summary-line"><span>Price on request</span><span>${s.unknown} item${s.unknown===1?'':'s'}</span></div>`:''}<div class="summary-line"><span>Delivery</span><span>To be confirmed</span></div><div class="summary-total"><span>${s.unknown?'Total to be confirmed':'Subtotal before delivery'}</span><strong>${s.unknown?'—':money(s.total)}</strong></div><p class="form-note">Prices, availability and delivery will be confirmed before ordering. No payment is taken online.</p>${checkout?'<a class="text-link" href="/cart/">Edit shopping bag</a>':'<a class="primary" href="/order/">Continue to order enquiry</a>'}`}
 function renderCart(){if(!$('#cartItems'))return;$('#cartContent').hidden=!cart.length;$('#cartEmpty').hidden=!!cart.length;
  $('#cartItems').innerHTML=cart.map((line,i)=>{const p=find(line.id);return `<article class="cart-row"><div class="cart-product"><a href="${url(p)}"><img src="${asset(p.images[0],'sm')}" alt="${esc(p.name)}"></a><div><a class="product-name" href="${url(p)}">${esc(p.name)}</a><p>${esc(line.option)}</p><p>${price(p)}</p><button class="remove-link" data-remove="${i}">Remove</button></div></div><div class="stepper cart-stepper"><button type="button" data-cart-index="${i}" data-delta="-1" aria-label="Decrease quantity of ${esc(p.name)}" ${line.qty===1?'disabled':''}>−</button><input type="number" value="${line.qty}" min="1" max="99" data-cart-qty="${i}" aria-label="Quantity of ${esc(p.name)}"><button type="button" data-cart-index="${i}" data-delta="1" aria-label="Increase quantity of ${esc(p.name)}" ${line.qty===99?'disabled':''}>+</button></div><div class="cart-line-price">${p.price==null?'On request':money(p.price*line.qty)}</div></article>`}).join('');
  $('#cartSummary').innerHTML=totals(false);
@@ -87,5 +87,5 @@ if($('#orderForm')){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-save], [data-menu], [data-close]');if(!b)return;if(b.hasAttribute('data-save'))save(b.dataset.save);if(b.hasAttribute('data-menu'))$('#menu').showModal();if(b.hasAttribute('data-close'))b.closest('dialog').close()});
 $('#menu').addEventListener('click',e=>{if(e.target===$('#menu'))$('#menu').close()});
 window.addEventListener('storage',e=>{if(['kamiliyou-cart','kamiliyou-saved'].includes(e.key)){load();if($('#wishlist'))renderWishlist();renderCart();renderOrder();syncSaved()}});
-window.addEventListener('pageshow',()=>{load();if($('#wishlist'))renderWishlist();renderCart();renderOrder();syncSaved()});
+window.addEventListener('pageshow',()=>{if($('#menu').open)$('#menu').close();load();if($('#wishlist'))renderWishlist();renderCart();renderOrder();syncSaved()});
 $$('[data-year]').forEach(e=>e.textContent=new Date().getFullYear());syncSaved();
