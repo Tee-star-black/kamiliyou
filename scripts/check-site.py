@@ -2,7 +2,7 @@
 from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urlsplit,unquote
-import sys
+import sys,json,re
 root=Path(sys.argv[1] if len(sys.argv)>1 else "dist").resolve()
 errors=[]
 expected_nav=["/","/shop/","/dresses/","/tops/","/bonnets/","/about/"]
@@ -46,5 +46,24 @@ for p in pages:
   if parser.page_title in titles:errors.append(f"{p.relative_to(root)}: duplicate page title {parser.page_title}")
   titles.add(parser.page_title)
 if len(canonical)!=20:errors.append(f"Expected 20 clean storefront routes, got {len(canonical)}")
+catalog=(root/"catalog.js").read_text()
+products=json.loads(re.search(r"window\.CATALOG = (.*?);\nwindow\.IMAGE_WIDTHS",catalog,re.S).group(1))
+widths=json.loads(re.search(r"window\.IMAGE_WIDTHS = (.*?);",catalog).group(1))
+for p in products:
+ product_path=root/"products"/p["slug"]/"index.html"
+ if not product_path.is_file():errors.append(f"Missing product route: {p['slug']}")
+ content=product_path.read_text() if product_path.is_file() else ""
+ if len(p["variants"])<2:errors.append(f"Missing colourway: {p['id']}")
+ if p["variants"][0]["id"]!="original":errors.append(f"No original colourway: {p['id']}")
+ if len(set(v["id"] for v in p["variants"]))!=len(p["variants"]):errors.append(f"Duplicate variant: {p['id']}")
+ for v in p["variants"]:
+  if f'data-variant="{v["id"]}"' not in content:errors.append(f"Missing colour selector: {p['id']} / {v['id']}")
+  if v.get("concept") and "price" in v:errors.append(f"Unconfirmed price assigned to concept: {p['id']} / {v['id']}")
+  for n in v["images"]:
+   if str(n) not in widths:errors.append(f"Missing responsive width: {n}")
+   for suffix in ("","-sm","-md"):
+    if not (root/"assets"/f"look-{n:02d}{suffix}.webp").is_file():errors.append(f"Missing image: look-{n:02d}{suffix}.webp")
 if errors:print("\n".join(errors));raise SystemExit(1)
 print(f"Verified {len(canonical)} separate clean pages, {len(pages)} compatible HTML documents, and every desktop/mobile navbar destination.")
+
+print(f"Verified {len(products)} products, {sum(len(p['variants']) for p in products)} selectable colourways and all responsive variant image assets.")

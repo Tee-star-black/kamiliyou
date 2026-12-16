@@ -17,7 +17,31 @@ dict(id="summer",name="Double-Layered Summer Top",category="Tops",images=[2,3],d
 dict(id="tiered-red",name="Red Tiered Babydoll Top",category="Tops",images=[14,9],description="A red circular-pattern print with shoulder bows and a gathered babydoll silhouette. The gallery includes a simpler single-layer reference."),
 dict(id="sage",name="Sage Pinafore with Side Bows",category="Dresses",images=[10],description="A sage and charcoal pinafore-style dress with contrasting panels, a full skirt and side-tie bows."),
 ]
+# Colourway concepts preserve the same garment cut. Prices and stock for new
+# fabrics must be confirmed independently before they are offered for purchase.
+colourways={
+ "orange": ("Orange Ankara", "#e95b08", "emerald", "Emerald Ankara", "#146347", 16),
+ "fuchsia": ("Fuchsia floral", "#bf1d79", "cobalt", "Cobalt floral", "#214ab5", 17),
+ "bonnets": ("Mixed prints", "#a88bc8", "emerald", "Emerald satin", "#125b45", 18),
+ "red-dress": ("Red mandala", "#ad3537", "sapphire", "Sapphire mandala", "#22468d", 19),
+ "ankara-top": ("Red and gold", "#a83a33", "jade", "Jade and gold", "#336e50", 20),
+ "summer": ("Black and ivory", "#363638", "navy", "Navy and ivory", "#1c3558", 21),
+ "tiered-red": ("Red medallion", "#ba2737", "plum", "Plum medallion", "#633352", 22),
+ "sage": ("Sage and charcoal", "#89917d", "terracotta", "Terracotta and charcoal", "#a7503e", 23),
+}
+colour_descriptions={
+ "orange":"Emerald and gold medallion-print Ankara with a matching green collar, puff sleeves, cuffs and an asymmetrical gathered skirt.",
+ "fuchsia":"Cobalt blue and golden yellow floral fabric with an elastic gathered bust, tie shoulders and two flowing tiers.",
+ "bonnets":"Deep emerald satin with a softly gathered elastic edge, illustrated as an alternate finish for the bonnet collection.",
+ "red-dress":"Sapphire blue mandala-print fabric with bow-tie shoulder straps and a full gathered skirt.",
+ "ankara-top":"Jade, black and warm gold Ankara with a gathered bust, tied shoulders and a double-layered hem.",
+ "summer":"Navy and ivory patterned fabric with adjustable tie shoulders and two softly gathered layers.",
+ "tiered-red":"Rich plum circular medallions with shoulder bows, a gathered bust and two flowing tiers.",
+ "sage":"Warm terracotta and charcoal contrasting panels, a full skirt and side-tie bows.",
+}
 for product in products:
+    original,swatch,key,name,alt_swatch,n=colourways[product["id"]]
+    product["variants"]=[dict(id="original",name=original,swatch=swatch,images=product["images"],description=product["description"],**({"price":product["price"]} if "price" in product else {})),dict(id=key,name=name,swatch=alt_swatch,images=[n],description=colour_descriptions[product["id"]],concept=True)]
     product["slug"]=re.sub(r"[^a-z0-9]+","-",product["name"].lower()).strip("-")
 product_routes={f"product-{p['id']}.html":f"/products/{p['slug']}/" for p in products}
 def route(filename):
@@ -32,7 +56,8 @@ def site_href(value):
     if not parts.path.startswith("/"):return "/"+value
     return value
 
-(OUT/"catalog.js").write_text("// Edit product descriptions and confirmed prices in scripts/build-pages.py, then regenerate.\nwindow.CATALOG = "+json.dumps(products,ensure_ascii=False,indent=2)+";\n")
+WIDTHS={0:1254,1:1312,2:1122,3:1123,4:1254,5:1254,8:1122,9:1086,10:1000,11:1288,12:1230,13:1254,14:1122,15:1052,**{n:1024 for n in range(16,24)}}
+(OUT/"catalog.js").write_text("// Edit product descriptions and confirmed prices in scripts/build-pages.py, then regenerate.\nwindow.CATALOG = "+json.dumps(products,ensure_ascii=False,indent=2)+";\nwindow.IMAGE_WIDTHS = "+json.dumps(WIDTHS)+";\n")
 icons={
 "menu":'<path d="M3 7h18M3 12h18M3 17h18"/>',
 "search":'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
@@ -41,7 +66,6 @@ icons={
 "close":'<path d="m6 6 12 12M18 6 6 18"/>',
 }
 def icon(n):return f'<svg viewBox="0 0 24 24" aria-hidden="true">{icons[n]}</svg>'
-WIDTHS={0:1254,1:1312,2:1122,3:1123,4:1254,5:1254,8:1122,9:1086,10:1000,11:1288,12:1230,13:1254,14:1122,15:1052}
 def image(n,alt,size="md",loading="lazy",sizes="(max-width: 700px) 94vw, 40vw"):
     prefix=f"assets/look-{n:02d}"
     return f'<img src="{prefix}-{size}.webp" srcset="{prefix}-sm.webp 480w, {prefix}-md.webp 850w, {prefix}.webp {WIDTHS[n]}w" sizes="{sizes}" alt="{escape(alt)}" loading="{loading}" decoding="async"{" fetchpriority=\"high\"" if loading=="eager" else ""}>'
@@ -134,14 +158,15 @@ for p in products:
     body=f'''<section class="wrapper product-page">{breadcrumb(title,p["category"])}
 <div class="product-detail"><div class="gallery"><div class="gallery-main" id="galleryWrap">{image(p["images"][0],title,loading="eager",sizes="(max-width:700px) 95vw, 50vw")}<button class="zoom-button" id="zoom" aria-label="Zoom product photo" aria-pressed="false">Zoom +</button></div>
 <div class="thumbnails" id="thumbs">{''.join(f'<button class="thumb" data-image="{n}" aria-label="Product image {i+1}" aria-pressed="{str(i==0).lower()}"><img src="assets/look-{n:02d}-sm.webp" alt="" loading="lazy"></button>' for i,n in enumerate(p["images"])) if len(p["images"])>1 else ""}</div></div>
-<div class="product-info"><a class="category-tag" href="{p["category"].lower()}.html">{p["category"]}</a><h1>{escape(title)}</h1><p class="product-price">{price}</p><p class="description">{escape(p["description"])}</p>
+<div class="product-info"><a class="category-tag" href="{p["category"].lower()}.html">{p["category"]}</a><h1>{escape(title)}</h1><p class="product-price" id="productPrice" aria-live="polite">{price}</p><p class="description" id="productDescription">{escape(p["description"])}</p>
 <form id="productForm">
+<fieldset class="colour-selector"><legend>Colour <span id="selectedColour">{escape(p["variants"][0]["name"])}</span></legend><div id="colours" class="colour-options">{''.join(f'<button class="colour-option" type="button" data-variant="{v["id"]}" aria-pressed="{str(i==0).lower()}" aria-label="{escape(v["name"])}"><span class="colour-swatch" style="--swatch:{v["swatch"]}"></span><span>{escape(v["name"])}</span></button>' for i,v in enumerate(p["variants"]))}</div><p class="colour-note" id="colourNote">Alternate colourways are design previews; fabric and availability are confirmed on enquiry.</p></fieldset>
 <div id="options"></div>
 <label class="field-label" for="quantity">Quantity</label><div class="stepper"><button type="button" data-qty="-1" aria-label="Decrease quantity">−</button><input type="number" id="quantity" name="quantity" min="1" max="99" value="1" required aria-label="Quantity"><button type="button" data-qty="1" aria-label="Increase quantity">+</button></div>
 <div class="product-actions"><button class="primary" type="submit">Add to bag</button><button class="secondary save-product" type="button" data-save="{p["id"]}" aria-pressed="false">{icon("heart")} <span>Save to wishlist</span></button></div>
 </form>
 <p class="availability-note">Your size or design preference will be confirmed before ordering. No payment is taken on this website.</p>
-<details class="product-accordion"><summary>Product details</summary><p>{escape(p["description"])} Product photographs illustrate the design; confirm fabric and finish when enquiring.</p></details>
+<details class="product-accordion"><summary>Product details</summary><p><span id="productDetailsDescription">{escape(p["description"])}</span> Product photographs illustrate the design; confirm fabric and finish when enquiring.</p></details>
 <details class="product-accordion"><summary>Delivery &amp; returns</summary><p>Delivery options, costs, lead times and returns terms will be confirmed with you before an order is agreed. <a href="delivery.html">Read shopping help</a>.</p></details>
 </div></div></section>
 <section class="wrapper section related"><div class="section-heading"><h2>You may also like</h2><a class="text-link" href="shop.html">Shop all</a></div><div class="products" id="related"></div></section>'''

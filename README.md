@@ -27,8 +27,11 @@ Deploy at the domain root with index.html enabled for directory URLs.
 - About, dedicated search, shopping help and delivery & returns
 
 Product pages support gallery selection, image zoom, preferred size or print,
-quantity, wishlist, and add to bag. Cart quantities and wishlist are stored
-locally in the browser. The cart separates confirmed prices from items priced on request.
+quantity, wishlist, and add to bag. Each of the eight designs has an original
+colourway and an alternate concept render. Swatches on cards link directly to
+the selected colour; the gallery, price, cart and enquiry stay in sync. Cart quantities and wishlist are stored
+locally in the browser. Distinct colours and sizes remain separate cart lines. Existing cart entries
+are migrated to the original colourway. The cart separates confirmed prices from items priced on request.
 No orders are transmitted automatically, and customers are not charged.
 
 ## Update and deploy
@@ -45,6 +48,7 @@ Regenerate the static HTML and catalogue after editing product data or page temp
 python scripts/build-pages.py .
 node --check app.js
 python scripts/check-site.py .
+node scripts/test-storefront.mjs .
 ```
 
 In the managed Sites checkout, omit the output argument to regenerate `dist/`.
@@ -55,7 +59,9 @@ the committed files.
 
 ## Business configuration still required
 
-The Ankara Medallion Dress is priced at R350. Other item prices and actual
+The original orange Ankara Medallion Dress is priced at R350. Generated
+alternate colourways are visual concepts, with fabric, price and availability
+to be confirmed. Other item prices and actual
 size/print availability have not been supplied. Confirm the business's delivery
 and returns terms before accepting orders. Size/print selections are requests,
 not live inventory. Set the verified international business WhatsApp number
