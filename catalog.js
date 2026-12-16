@@ -6,6 +6,7 @@ window.CATALOG = [
     "category": "Dresses",
     "price": 350,
     "images": [
+      24,
       15
     ],
     "description": "Rich medallion-print Ankara, a vivid orange collar, sculptural puff sleeves with matching orange cuffs, and a gathered skirt with an asymmetrical side drape.",
@@ -15,6 +16,7 @@ window.CATALOG = [
         "name": "Orange Ankara",
         "swatch": "#e95b08",
         "images": [
+          24,
           15
         ],
         "description": "Rich medallion-print Ankara, a vivid orange collar, sculptural puff sleeves with matching orange cuffs, and a gathered skirt with an asymmetrical side drape.",
@@ -71,6 +73,7 @@ window.CATALOG = [
     "name": "Satin Bonnet Collection",
     "category": "Bonnets",
     "images": [
+      27,
       5,
       12
     ],
@@ -81,6 +84,7 @@ window.CATALOG = [
         "name": "Mixed prints",
         "swatch": "#a88bc8",
         "images": [
+          27,
           5,
           12
         ],
@@ -135,6 +139,7 @@ window.CATALOG = [
     "name": "Gathered Ankara Flowy Top",
     "category": "Tops",
     "images": [
+      25,
       4,
       0,
       1
@@ -146,6 +151,7 @@ window.CATALOG = [
         "name": "Red and gold",
         "swatch": "#a83a33",
         "images": [
+          25,
           4,
           0,
           1
@@ -170,6 +176,7 @@ window.CATALOG = [
     "name": "Double-Layered Summer Top",
     "category": "Tops",
     "images": [
+      26,
       2,
       3
     ],
@@ -180,6 +187,7 @@ window.CATALOG = [
         "name": "Black and ivory",
         "swatch": "#363638",
         "images": [
+          26,
           2,
           3
         ],
@@ -263,4 +271,4 @@ window.CATALOG = [
     "slug": "sage-pinafore-with-side-bows"
   }
 ];
-window.IMAGE_WIDTHS = {"0": 1254, "1": 1312, "2": 1122, "3": 1123, "4": 1254, "5": 1254, "8": 1122, "9": 1086, "10": 1000, "11": 1288, "12": 1230, "13": 1254, "14": 1122, "15": 1052, "16": 1024, "17": 1024, "18": 1024, "19": 1024, "20": 1024, "21": 1024, "22": 1024, "23": 1024};
+window.IMAGE_WIDTHS = {"0": 1254, "1": 1312, "2": 1122, "3": 1123, "4": 1254, "5": 1254, "8": 1122, "9": 1086, "10": 1000, "11": 1288, "12": 1230, "13": 1254, "14": 1122, "15": 1052, "16": 1024, "17": 1024, "18": 1024, "19": 1024, "20": 1024, "21": 1024, "22": 1024, "23": 1024, "24": 1024, "25": 1024, "26": 1024, "27": 1024};

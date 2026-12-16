@@ -1,6 +1,6 @@
 # KamiliYou — storefront
 
-Multi-page, responsive ecommerce storefront for `kamiliyou.co.za`.
+Multi-page, responsive fashion and beauty boutique storefront for `kamiliyou.co.za`.
 Pure HTML, CSS and JavaScript, with no package dependencies or payment processing.
 
 ## Start locally
@@ -75,3 +75,11 @@ must be connected separately.
 
 Inter font files are distributed under the SIL Open Font License in
 `assets/fonts/OFL.txt`.
+
+
+## Boutique design
+
+Editorial fashion and beauty photography is served as responsive WebP assets,
+with a burgundy-and-white visual system, locally hosted sans-serif fonts and
+system serif display headings. Product cards use direct colour links and a
+permanent Choose options action. Original garment references remain in galleries.
