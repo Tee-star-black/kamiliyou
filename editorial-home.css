@@ -25,3 +25,7 @@ body[data-page=home] .section{margin-bottom:clamp(48px,8vw,110px)}
 .campaign-caption{transform:translate3d(0,calc(var(--campaign-progress,0)*-5vh),0);will-change:transform}
 @media(max-width:700px){.campaign-stage{height:160svh}.campaign-photo img{transform:translate3d(0,calc(var(--campaign-progress,0)*-5vh),0) scale(calc(1.08 + var(--campaign-progress,0)*.20))}.campaign-word{transform:translate3d(0,calc(var(--campaign-progress,0)*-24vh),0)}.campaign-caption{transform:none}}
 }
+
+/* Compositor-only motion; stable viewport units avoid mobile toolbar jumps. */
+@media(prefers-reduced-motion:no-preference){.campaign-photo img,.campaign-word,.campaign-caption{transition:none!important;animation:none!important;backface-visibility:hidden;will-change:transform}.campaign-photo img{transform:translate3d(0,0,0) scale(1.12)}.campaign-word,.campaign-caption{transform:translate3d(0,0,0)}.campaign-sticky{contain:paint}.campaign-photo img{object-position:center 45%}}
+@media(prefers-reduced-motion:reduce){.campaign-stage{height:calc(100svh - 76px)}.campaign-sticky{height:100%;position:relative;top:0}.campaign-caption{transform:none!important}}
