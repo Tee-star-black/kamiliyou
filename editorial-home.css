@@ -1,0 +1,18 @@
+body[data-page=home] #main{animation:none}
+.campaign-legacy{display:none!important}
+.campaign-stage{height:145svh;position:relative;background:#e9d7cf;margin-bottom:clamp(40px,7vw,100px)}
+.campaign-sticky{position:sticky;top:76px;height:calc(100svh - 76px);overflow:hidden;isolation:isolate;background:#e9d7cf}
+.campaign-photo{position:absolute;inset:0;overflow:hidden}
+.campaign-photo img{width:100%;height:100%;object-fit:cover;object-position:center 45%;transform:scale(calc(1 + var(--campaign-progress,0)*.06))}
+.campaign-word{position:absolute;inset:5% 0 auto;text-align:center;font-family:Georgia,serif;font-weight:400;font-size:clamp(64px,18vw,310px);letter-spacing:-.075em;line-height:1;color:#fff;mix-blend-mode:overlay;pointer-events:none;transform:translateY(calc(var(--campaign-progress,0)*-12vh))}
+.campaign-caption{position:absolute;bottom:0;left:0;background:#f4ece8;color:#652a3d;padding:clamp(20px,3vw,48px);max-width:90%;width:fit-content}
+.campaign-caption p{font-size:11px;letter-spacing:.16em}
+.campaign-caption h1{font:400 clamp(42px,5vw,82px)/1 Georgia,serif;letter-spacing:-.045em;margin:12px 0 24px}
+.campaign-caption a{display:inline-flex;gap:24px;align-items:center;border-bottom:1px solid;padding-bottom:8px;font-size:14px}
+.campaign-scroll{position:absolute;right:24px;bottom:24px;background:#f4ece8;color:#652a3d;padding:12px 16px;font-size:12px}
+body[data-page=home] .section-heading h2,body[data-page=home] .editorial-copy h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.045em}
+body[data-page=home] .category-photo{aspect-ratio:3/4}
+body[data-page=home] .category-label h3{font-family:Georgia,serif;font-weight:400;font-size:clamp(20px,3vw,34px)}
+body[data-page=home] .section{margin-bottom:clamp(48px,8vw,110px)}
+@media(max-width:700px){.campaign-sticky{top:65px;height:calc(100svh - 65px)}.campaign-stage{height:125svh}.campaign-photo img{object-position:50% 40%}.campaign-word{top:9%;font-size:19vw}.campaign-caption{max-width:100%;width:100%;padding:22px 18px}.campaign-scroll{display:none}.campaign-caption h1{font-size:44px;margin:8px 0 16px}body[data-page=home] .categories{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}}
+@media(prefers-reduced-motion:reduce){.campaign-stage{height:auto}.campaign-sticky{position:relative;top:0}.campaign-photo img,.campaign-word{transform:none!important}}
