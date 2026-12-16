@@ -13,6 +13,7 @@ const lineVariant=line=>variant(find(line.id),line.variant);
 const money=n=>'R'+Number(n).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
 const price=p=>typeof p.price==='number'?money(p.price):'Price on request';
 const heart='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.4c0 4.4-8.8 9.7-8.8 9.7S3.2 12.8 3.2 8.4a4.8 4.8 0 0 1 8.8-2.6 4.8 4.8 0 0 1 8.8 2.6Z"/></svg>';
+const motionEvent=(name,detail)=>{if(typeof CustomEvent==='function'&&typeof window.dispatchEvent==='function')window.dispatchEvent(new CustomEvent('kamiliyou:'+name,{detail}))};
 const clamp=n=>Math.max(1,Math.min(99,Math.trunc(Number(n)||1)));
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
 let saved=new Set(),cart=[],toastTimer;
@@ -38,7 +39,7 @@ function syncSaved(){
   $$('[data-save]').forEach(b=>{const p=find(b.dataset.save);if(!p)return;const on=saved.has(p.id);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Remove from wishlist: ':'Save to wishlist: ')+p.name);if(b.classList.contains('save-product'))b.querySelector('span').textContent=on?'Saved to wishlist':'Save to wishlist'});
   counts();
 }
-function save(id){if(!find(id))return;const yes=!saved.has(id);yes?saved.add(id):saved.delete(id);const persisted=persist('kamiliyou-saved',[...saved]);if($('#wishlist'))renderWishlist();syncSaved();if(persisted)notify(yes?'Added to your wishlist':'Removed from your wishlist')}
+function save(id){if(!find(id))return;const yes=!saved.has(id);yes?saved.add(id):saved.delete(id);const persisted=persist('kamiliyou-saved',[...saved]);if($('#wishlist'))renderWishlist();syncSaved();if(persisted){notify(yes?'Added to your wishlist':'Removed from your wishlist');motionEvent('wishlist-change',{id,saved:yes})}}
 function card(p,i=0){return `<article class="product" style="--delay:${Math.min(i,7)*30}ms"><div class="product-media"><a class="product-image ${p.category==='Bonnets'?'bonnet':''}" href="${url(p)}"><img src="${asset(p.images[0],'sm')}" srcset="${asset(p.images[0],'sm')} 480w, ${asset(p.images[0],'md')} 850w" sizes="(max-width: 700px) 47vw, (max-width: 1050px) 31vw, 24vw" alt="${esc(p.name)}" loading="lazy" decoding="async"></a><button class="favorite" type="button" data-save="${p.id}" aria-label="Save ${esc(p.name)}" aria-pressed="${saved.has(p.id)}">${heart}</button></div><div class="product-caption"><span class="category-tag">${esc(p.category)}</span><a class="product-name" href="${url(p)}">${esc(p.name)}</a><p class="price ${p.price==null?'unpriced':''}">${price(p)}</p><div class="card-colours" aria-label="Colour options">${p.variants.map(v=>`<a class="card-swatch" href="${url(p,v.id)}" aria-label="View ${esc(v.name)} — ${esc(p.name)}" title="${esc(v.name)}"><span class="colour-swatch" style="--swatch:${v.swatch}"></span></a>`).join('')}<span>${p.variants.length} colours</span></div><a class="card-cta" href="${url(p)}" aria-label="Choose options for ${esc(p.name)}">Choose options</a></div></article>`}
 function cards(el,items){if(!el)return;el.innerHTML=items.map(card).join('');syncSaved()}
 if($('#featured'))cards($('#featured'),products.slice(0,4));
@@ -54,7 +55,7 @@ if($('#products')){const params=new URLSearchParams(location.search);$('#search'
 function renderWishlist(){const items=products.filter(p=>saved.has(p.id));cards($('#wishlist'),items);$('#wishlistEmpty').hidden=!!items.length}
 if($('#wishlist'))renderWishlist();
 function add(id,variantId,option,qty){const p=find(id);if(!p)return;const v=variant(p,variantId);const existing=cart.find(l=>l.id===id&&l.variant===v.id&&l.option===option);if(existing)existing.qty=clamp(existing.qty+qty);else cart.push({id,variant:v.id,option,qty:clamp(qty)});
- const ok=persist('kamiliyou-cart',cart);counts();if(ok)notify('Added to your shopping bag',true);
+ const ok=persist('kamiliyou-cart',cart);counts();if(ok){notify('Added to your shopping bag',true);motionEvent('bag-added',{id,variant:v.id,qty:clamp(qty)})}
 }
 if($('#productForm')){
  const p=find(document.body.dataset.product),option=$('#options');
@@ -75,7 +76,7 @@ if($('#productForm')){
    const img=$('#galleryWrap img');img.src=asset(n,'md');img.srcset=asset(n,'sm')+' 480w, '+asset(n,'md')+' 850w, '+asset(n)+' '+imageWidths[n]+'w';
    img.alt=p.name+' — '+selected.name;
    $$('.thumb').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.image)===n)));
-   $('#galleryWrap').classList.remove('zoomed');$('#zoom').setAttribute('aria-pressed','false');$('#zoom').textContent='Zoom +';
+   $('#galleryWrap').classList.remove('zoomed');$('#zoom').setAttribute('aria-pressed','false');$('#zoom').textContent='Zoom +';motionEvent('gallery-change',{image:img});
  }
  function selectColour(id,updateUrl=false){
    selected=variant(p,id);$$('[data-variant]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.variant===selected.id)));
@@ -108,7 +109,7 @@ async function copy(text,textarea){try{await navigator.clipboard.writeText(text)
 if($('#orderForm')){
  renderOrder();
  $('#orderForm').addEventListener('input',()=>{if(!$('#enquiryResult').hidden){$('#enquiryResult').hidden=true;notify('Details changed. Prepare your updated enquiry.')}});
- $('#orderForm').addEventListener('submit',e=>{e.preventDefault();if(!cart.length)return;const s=stats(),lines=['Hello KamiliYou! I would like to enquire about the following pieces:','',...cart.map(line=>{const p=find(line.id),v=lineVariant(line);return '- '+p.name+' | '+v.name+' | '+line.option+' | Qty '+line.qty+' | '+(v.price==null?'Price on request':money(v.price*line.qty))}),'',s.count===s.unknown?'All prices on request.':'Priced subtotal: '+money(s.total),...(s.unknown?['Unpriced items: '+s.unknown]:[]),'Delivery and final total to be confirmed.'];const name=$('#customerName').value.trim(),area=$('#deliveryArea').value.trim(),notes=$('#notes').value.trim();if(name)lines.push('Name: '+name);if(area)lines.push('Delivery area: '+area);if(notes)lines.push('Requests: '+notes);lines.push('','Please confirm prices, sizes, availability and ordering details.');$('#enquiryText').value=lines.join('\n');$('#enquiryResult').hidden=false;$('#enquiryStatus').textContent='';const wa=$('#whatsappOrder');if(/^\d{8,15}$/.test(orderWhatsApp)){wa.href='https://wa.me/'+orderWhatsApp+'?text='+encodeURIComponent($('#enquiryText').value);wa.hidden=false;$('#enquiryHint').textContent='Copy, download or open the enquiry in WhatsApp. It has not been sent yet.'}$('#enquiryResult').scrollIntoView({behavior:'smooth',block:'start'})});
+ $('#orderForm').addEventListener('submit',e=>{e.preventDefault();if(!cart.length)return;const s=stats(),lines=['Hello KamiliYou! I would like to enquire about the following pieces:','',...cart.map(line=>{const p=find(line.id),v=lineVariant(line);return '- '+p.name+' | '+v.name+' | '+line.option+' | Qty '+line.qty+' | '+(v.price==null?'Price on request':money(v.price*line.qty))}),'',s.count===s.unknown?'All prices on request.':'Priced subtotal: '+money(s.total),...(s.unknown?['Unpriced items: '+s.unknown]:[]),'Delivery and final total to be confirmed.'];const name=$('#customerName').value.trim(),area=$('#deliveryArea').value.trim(),notes=$('#notes').value.trim();if(name)lines.push('Name: '+name);if(area)lines.push('Delivery area: '+area);if(notes)lines.push('Requests: '+notes);lines.push('','Please confirm prices, sizes, availability and ordering details.');$('#enquiryText').value=lines.join('\n');$('#enquiryResult').hidden=false;$('#enquiryStatus').textContent='';const wa=$('#whatsappOrder');if(/^\d{8,15}$/.test(orderWhatsApp)){wa.href='https://wa.me/'+orderWhatsApp+'?text='+encodeURIComponent($('#enquiryText').value);wa.hidden=false;$('#enquiryHint').textContent='Copy, download or open the enquiry in WhatsApp. It has not been sent yet.'}$('#enquiryResult').scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth',block:'start'})});
  $('#copyOrder').addEventListener('click',async()=>{$('#enquiryStatus').textContent=await copy($('#enquiryText').value,$('#enquiryText'))?'Enquiry copied. You can paste it into a message.':'Please select and copy the enquiry text manually.'});
  $('#downloadOrder').addEventListener('click',()=>{const blob=new Blob([$('#enquiryText').value],{type:'text/plain'}),href=URL.createObjectURL(blob),a=document.createElement('a');a.href=href;a.download='kamiliyou-order-enquiry.txt';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);$('#enquiryStatus').textContent='Enquiry downloaded. It has not been sent.'});
 }

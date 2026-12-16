@@ -89,8 +89,8 @@ def shell(filename,title,description,body,page,product="",active=""):
 <link rel="canonical" href="https://kamiliyou.co.za{route(filename)}">
 <meta property="og:title" content="{escape(title,quote=True)} | KamiliYou"><meta property="og:description" content="{meta}"><meta property="og:type" content="website">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="assets/fonts/inter-regular.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v={asset_version('style.css')}">
-<script src="catalog.js?v={asset_version('catalog.js')}" defer></script><script src="app.js?v={asset_version('app.js')}" defer></script>
+<link rel="stylesheet" href="style.css?v={asset_version('style.css')}"><link rel="stylesheet" href="motion.css?v={asset_version('motion.css')}">
+<script src="catalog.js?v={asset_version('catalog.js')}" defer></script><script src="app.js?v={asset_version('app.js')}" defer></script><script src="motion.js?v={asset_version('motion.js')}" defer></script>
 </head>
 <body data-page="{page}" data-product="{product}">
 <a class="skip" href="#main">Skip to content</a>

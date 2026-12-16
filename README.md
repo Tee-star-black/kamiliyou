@@ -83,3 +83,14 @@ Editorial fashion and beauty photography is served as responsive WebP assets,
 with a burgundy-and-white visual system, locally hosted sans-serif fonts and
 system serif display headings. Product cards use direct colour links and a
 permanent Choose options action. Original garment references remain in galleries.
+
+## Motion
+
+The storefront uses a separate motion.css/motion.js progressive enhancement:
+scroll-triggered section reveals, cursor-responsive perspective on catalogue
+photography, scroll-linked campaign parallax, directional button fills,
+selection feedback, and fast page-entry dissolves on real documents.
+The browser's reduced-motion preference disables animation and parallax.
+Pointer effects are limited to precise hover devices; shopping and navigation
+remain functional without animation or JavaScript enhancement (core cart still
+requires app.js).
