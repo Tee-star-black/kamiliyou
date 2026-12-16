@@ -1,1 +1,50 @@
-(()=>{const stage=document.querySelector('.campaign-stage');if(!stage)return;const sticky=stage.querySelector('.campaign-sticky'),photo=stage.querySelector('.campaign-photo img'),word=stage.querySelector('.campaign-word'),caption=stage.querySelector('.campaign-caption');const reduce=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width:740px)');let start=0,span=1,h=0,current=0,target=0,frame=0,last=0;const clamp=n=>Math.max(0,Math.min(1,n));function measure(){const top=parseFloat(getComputedStyle(sticky).top)||0;start=stage.getBoundingClientRect().top+scrollY-top;span=Math.max(1,stage.offsetHeight-sticky.offsetHeight);h=sticky.clientHeight;onScroll()}function draw(p){const m=mobile.matches;photo.style.transform='translate3d(0,'+(-p*h*(m?.018:.065)).toFixed(2)+'px,0) scale('+((m?1.08:1.12)+p*(m?.10:.24)).toFixed(4)+')';word.style.transform='translate3d(0,'+(-p*h*(m?.12:.34)).toFixed(2)+'px,0) scale('+(1+p*.10).toFixed(4)+')';caption.style.transform='translate3d(0,'+(m?0:-p*h*.04).toFixed(2)+'px,0)'}function tick(t){frame=0;const dt=last?Math.min(50,t-last):16.7;last=t;current+=(target-current)*(1-Math.exp(-dt/95));if(Math.abs(target-current)<.0005)current=target;draw(current);if(current!==target)frame=requestAnimationFrame(tick);else last=0}function onScroll(){if(reduce.matches){cancelAnimationFrame(frame);frame=0;last=0;photo.style.transform=word.style.transform=caption.style.transform='';return}target=clamp((scrollY-start)/span);if(!frame&&current!==target)frame=requestAnimationFrame(tick)}addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',measure,{passive:true});reduce.addEventListener?.('change',measure);new ResizeObserver(measure).observe(stage);measure();current=target;if(!reduce.matches)draw(current)})();
+/* Native scrolling; one transform-only frame per scroll event. No spring lag,
+   scroll interception, sticky remeasurement during scrolling, or layout writes. */
+(() => {
+  const stage = document.querySelector('.campaign-stage');
+  if (!stage) return;
+  const sticky = stage.querySelector('.campaign-sticky');
+  const word = stage.querySelector('.campaign-word');
+  const photo = stage.querySelector('.campaign-photo');
+  const image = photo.querySelector('img');
+  const caption = stage.querySelector('.campaign-caption');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = matchMedia('(max-width:740px)');
+  let start = 0, span = 0, height = 0, frame = 0, last = -1, enabled = false;
+  const clamp = p => Math.min(1, Math.max(0, p));
+  const reset = () => [word, photo, image, caption].forEach(el => el.style.removeProperty('transform'));
+  function draw() {
+    frame = 0;
+    if (!enabled) return;
+    const p = clamp((scrollY - start) / span);
+    if (p === last) return;
+    last = p;
+    if (mobile.matches) {
+      word.style.transform = 'translate3d(0,' + (-p * height * .085).toFixed(2) + 'px,0)';
+      photo.style.transform = 'scale(' + (1 + .045 * p).toFixed(4) + ')';
+      image.style.transform = 'scale(' + (1 + .07 * p).toFixed(4) + ')';
+    } else {
+      word.style.transform = 'translate3d(0,' + (-p * height * .29).toFixed(2) + 'px,0) scale(' + (1 + .06*p).toFixed(4) + ')';
+      photo.style.transform = 'translate3d(0,' + (-p * height * .13).toFixed(2) + 'px,0) scale(' + (1 + .18*p).toFixed(4) + ')';
+      image.style.transform = 'scale(' + (1 + .045*p).toFixed(4) + ')';
+      caption.style.transform = 'translate3d(0,' + (-p * height * .06).toFixed(2) + 'px,0)';
+    }
+  }
+  function request() { if (enabled && !frame) frame = requestAnimationFrame(draw); }
+  function measure() {
+    const top = parseFloat(getComputedStyle(sticky).top) || 0;
+    start = stage.getBoundingClientRect().top + scrollY - top;
+    span = stage.offsetHeight - sticky.offsetHeight;
+    height = sticky.clientHeight;
+    enabled = !reduced.matches && span > 1 && getComputedStyle(sticky).position === 'sticky';
+    last = -1;
+    if (!enabled) { if (frame) cancelAnimationFrame(frame); frame=0; reset(); }
+    else request();
+  }
+  addEventListener('scroll', request, {passive:true});
+  addEventListener('resize', measure, {passive:true});
+  reduced.addEventListener?.('change', measure);
+  mobile.addEventListener?.('change', measure);
+  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(stage);
+  measure();
+})();

@@ -80,6 +80,7 @@ def shell(filename,title,description,body,page,product="",active=""):
     mobile_nav="".join(navlink(path,label,active or filename) for path,label in [("index.html","Home"),*links,("about.html","About"),("wishlist.html","Wishlist"),("cart.html","Shopping bag"),("help.html","Shopping help"),("delivery.html","Delivery &amp; returns")])
     meta=escape(description,quote=True)
     asset_version=lambda name:hashlib.sha256((OUT/name).read_bytes()).hexdigest()[:12]
+    home_assets=(f'<link rel="stylesheet" href="editorial-home.css?v={asset_version("editorial-home.css")}"><script src="editorial-home.js?v={asset_version("editorial-home.js")}" defer></script>' if page=="home" else "")
     main=f'''<!doctype html>
 <html lang="en-ZA">
 <head>
@@ -87,10 +88,11 @@ def shell(filename,title,description,body,page,product="",active=""):
 <meta name="theme-color" content="#ffffff">
 <title>{escape(title)} | KamiliYou</title><meta name="description" content="{meta}">
 <link rel="canonical" href="https://kamiliyou.co.za{route(filename)}">
-<meta property="og:title" content="{escape(title,quote=True)} | KamiliYou"><meta property="og:description" content="{meta}"><meta property="og:type" content="website">
+<meta property="og:title" content="{escape(title,quote=True)} | KamiliYou"><meta property="og:description" content="{meta}"><meta property="og:type" content="website"><meta property="og:image" content="https://kamiliyou.vercel.app/assets/editorial-campaign.webp">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="assets/fonts/inter-regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="style.css?v={asset_version('style.css')}"><link rel="stylesheet" href="motion.css?v={asset_version('motion.css')}">
 <script src="catalog.js?v={asset_version('catalog.js')}" defer></script><script src="app.js?v={asset_version('app.js')}" defer></script><script src="motion.js?v={asset_version('motion.js')}" defer></script>
+{home_assets}
 </head>
 <body data-page="{page}" data-product="{product}">
 <a class="skip" href="#main">Skip to content</a>
@@ -131,19 +133,43 @@ def breadcrumb(last,category=None):
     return f'<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span>{f"<a href=\"{category.lower()}.html\">{category}</a><span>/</span>" if category else ""}<span aria-current="page">{escape(last)}</span></nav>'
 def pagehead(title,sub):
     return f'<div class="wrapper page-heading">{breadcrumb(title)}<h1>{title}</h1><p>{sub}</p></div>'
+arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M7 5h12v12"/></svg>'
 home=f'''
-<section class="wrapper hero">
-<div class="hero-copy"><p class="eyebrow">The boutique collection</p><h1>Dress<br> beautifully.</h1><p class="hero-description">Express your individuality in striking Ankara, vibrant traditional-inspired silhouettes and satin essentials.</p><div class="hero-actions"><a class="primary" href="shop.html">Shop the collection</a><a class="secondary" href="dresses.html">Explore dresses</a></div><a class="featured-link" href="product-orange.html"><span>Ankara Medallion Dress</span><strong>R350</strong></a></div>
-<a class="hero-main" href="dresses.html" aria-label="Explore the dress collection">{editorial_image("campaign","Fashion editorial featuring the emerald and orange Ankara Medallion dresses",loading="eager",sizes="(max-width: 740px) 100vw, 64vw")}</a>
+<section class="campaign-stage" aria-label="KamiliYou campaign">
+  <div class="campaign-sticky">
+    <div class="campaign-word" aria-hidden="true">KamiliYou.</div>
+    <a class="campaign-photo" href="product-orange.html" aria-label="Discover the Ankara Medallion Dress">{editorial_image("campaign","Two women in emerald and orange Ankara Medallion dresses",loading="eager",sizes="(max-width:740px) 100vw, 70vw")}</a>
+    <div class="campaign-caption">
+      <h1>Wear your<br> colours.</h1>
+      <p>Expressive Ankara, traditional-inspired silhouettes and satin essentials.</p>
+      <a class="editorial-link" href="shop.html">Shop the collection {arrow}</a>
+    </div>
+    <a class="campaign-note" href="product-orange.html">The Ankara Medallion Dress {arrow}</a>
+    <a class="campaign-scroll" href="#collections">Scroll to explore <span aria-hidden="true"></span></a>
+  </div>
 </section>
-<section class="wrapper section category-section"><div class="section-heading"><div><h2>Find your style</h2></div><a class="text-link" href="shop.html">Shop all</a></div><div class="categories">
-<a class="category-card" href="dresses.html"><div class="category-photo">{editorial_image("dresses","Emerald Ankara Medallion Dress styled in a fashion editorial",sizes="(max-width:740px) 33vw, 33vw")}</div><div class="category-label"><h3>Dresses</h3><span class="category-cta">Shop dresses</span></div></a>
-<a class="category-card" href="tops.html"><div class="category-photo">{editorial_image("tops","Cobalt and gold tiered top styled with tailored cream trousers",sizes="(max-width:740px) 45vw, 33vw")}</div><div class="category-label"><h3>Tops</h3><span class="category-cta">Shop tops</span></div></a>
-<a class="category-card" href="bonnets.html"><div class="category-photo">{editorial_image("beauty","Emerald satin bonnet styled in a beauty editorial",sizes="(max-width:740px) 45vw, 33vw")}</div><div class="category-label"><h3>Bonnets</h3><span class="category-cta">Shop bonnets</span></div></a>
-</div></section>
-<section class="wrapper section featured-section"><div class="section-heading"><div><h2>The boutique edit</h2></div><a class="text-link" href="shop.html">View all pieces</a></div><div class="products" id="featured"></div><div class="section-action"><a class="primary" href="shop.html">Shop all styles</a></div></section>
-<section class="wrapper editorial section"><a class="editorial-art" href="bonnets.html">{image(18,"Emerald green satin bonnet with champagne lining",sizes="(max-width:740px) 90vw, 50vw")}</a><div class="editorial-copy"><p class="eyebrow">The satin collection</p><h2>Beauty in<br>the everyday.</h2><p>Discover richly coloured satin bonnets, made for a little luxury in your everyday beauty routine.</p><a class="primary" href="bonnets.html">Shop satin bonnets</a></div></section>
-<section class="wrapper service-section"><div><h2>Choose your favourite.</h2><p>Pick a colour and size, add it to your bag, then prepare an enquiry. We will confirm the details before you order.</p></div><a class="secondary" href="help.html">How to order</a></section>
+<section class="home-collection" id="collections">
+  <div class="wrapper">
+    <div class="home-heading"><h2>Find your style.</h2><a class="text-link" href="shop.html">Shop all collections</a></div>
+    <div class="collection-spread">
+      <a class="collection-tile" href="dresses.html"><div class="collection-image-wrap">{editorial_image("dresses","Emerald Ankara Medallion Dress",sizes="(max-width:740px) 93vw, 44vw")}</div><div class="collection-tile-label"><h3>Dresses</h3>{arrow}</div></a>
+      <a class="collection-tile" href="tops.html"><div class="collection-image-wrap">{editorial_image("tops","Cobalt and gold tiered top",sizes="(max-width:740px) 45vw, 29vw")}</div><div class="collection-tile-label"><h3>Tops</h3>{arrow}</div></a>
+      <a class="collection-tile" href="bonnets.html"><div class="collection-image-wrap">{editorial_image("beauty","Emerald satin bonnet",sizes="(max-width:740px) 45vw, 29vw")}</div><div class="collection-tile-label"><h3>Bonnets</h3>{arrow}</div></a>
+    </div>
+  </div>
+</section>
+<section class="home-shop">
+  <div class="wrapper">
+    <div class="home-heading"><h2>The boutique edit.</h2><a class="text-link" href="shop.html">View all pieces</a></div>
+    <div class="products" id="featured"></div>
+    <noscript><p><a class="text-link" href="shop.html">Browse the complete collection</a></p></noscript>
+  </div>
+</section>
+<section class="satin-story">
+  <a class="satin-image" href="bonnets.html">{editorial_image("beauty","Emerald satin bonnet with champagne lining",sizes="(max-width:740px) 100vw, 50vw")}</a>
+  <div class="satin-copy"><h2>Beauty in the<br> everyday.</h2><p>Richly coloured satin bonnets, a little luxury for your everyday beauty routine.</p><a class="editorial-link" href="bonnets.html">Explore satin bonnets {arrow}</a></div>
+</section>
+<section class="wrapper home-order"><div><h2>Make it yours.</h2><p>Choose your colour and size, add your favourites to your bag, and prepare an order enquiry when you're ready.</p></div><a class="editorial-link" href="help.html">How to order {arrow}</a></section>
 '''
 shell("index.html","Traditional Fashion & Satin Bonnets","Explore KamiliYou's collection of expressive traditional fashion and satin bonnets.",home,"home")
 for cat in ["All","Dresses","Tops","Bonnets","Search"]:
@@ -192,3 +218,4 @@ shell("delivery.html","Delivery & returns","Find out how delivery and returns te
 indexable=["index.html","shop.html","dresses.html","tops.html","bonnets.html","about.html","help.html","delivery.html"]+[f"product-{p['id']}.html" for p in products]
 (OUT/"sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'<url><loc>https://kamiliyou.co.za{route(name)}</loc></url>\n' for name in indexable)+'</urlset>\n')
 (OUT/"robots.txt").write_text("User-agent: *\nDisallow: /cart/\nDisallow: /wishlist/\nDisallow: /order/\nDisallow: /search/\nDisallow: /cart.html\nDisallow: /wishlist.html\nDisallow: /order.html\nDisallow: /search.html\nSitemap: https://kamiliyou.co.za/sitemap.xml\n")
+

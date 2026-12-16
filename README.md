@@ -87,10 +87,11 @@ permanent Choose options action. Original garment references remain in galleries
 ## Motion
 
 The storefront uses a separate motion.css/motion.js progressive enhancement:
-scroll-triggered section reveals, cursor-responsive perspective on catalogue
-photography, scroll-linked campaign parallax, directional button fills,
-selection feedback, and fast page-entry dissolves on real documents.
+compositor-only, scroll-linked campaign expansion and layered wordmark movement,
+plus restrained shopping confirmation feedback. The homepage layout is maintained
+in the page generator and editorial-home.css/editorial-home.js.
 The browser's reduced-motion preference disables animation and parallax.
 Pointer effects are limited to precise hover devices; shopping and navigation
 remain functional without animation or JavaScript enhancement (core cart still
 requires app.js).
+
