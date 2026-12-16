@@ -1,84 +1,91 @@
-const products=[
-{id:"orange",name:"Ankara Medallion Dress",category:"Dresses",price:350,images:[15],description:"Rich medallion-print Ankara, a vivid orange collar, sculptural puff sleeves with matching orange cuffs, and a gathered skirt with an asymmetrical side drape."},
-{id:"fuchsia",name:"Fuchsia Seshweshwe Tiered Top",category:"Tops",images:[13,11],description:"A bright fuchsia floral print, tie-shoulder detailing and a two-tiered, softly gathered silhouette."},
-{id:"bonnets",name:"Satin Bonnet Collection",category:"Bonnets",images:[5,12],description:"Satin bonnets in lavender, multicolour prints and richly patterned fabrics. Explore the different colour and print inspirations in the gallery."},
-{id:"red-dress",name:"Red Mandala Pinafore Dress",category:"Dresses",images:[8],description:"A rich red mandala print, bow-tie shoulder straps and a full gathered skirt."},
-{id:"ankara-top",name:"Gathered Ankara Flowy Top",category:"Tops",images:[4,0,1],description:"Red and black Ankara with gold-toned motifs, a gathered upper bust, tied shoulders and a double-layered hem. The gallery includes the design's alternate views."},
-{id:"summer",name:"Double-Layered Summer Top",category:"Tops",images:[2,3],description:"A black-and-white patterned top with adjustable tie shoulders and two layers of softly gathered fabric."},
-{id:"tiered-red",name:"Red Tiered Babydoll Top",category:"Tops",images:[14,9],description:"A red circular-pattern print with shoulder bows and a gathered babydoll silhouette. See both the tiered design and the simpler single-layer reference."},
-{id:"sage",name:"Sage Pinafore with Side Bows",category:"Dresses",images:[10],description:"A sage and charcoal pinafore-style dress with contrasting panels, a full skirt and side-tie bows."}
-];
-// A verified international WhatsApp business number can be configured here.
+'use strict';
+const products=window.CATALOG||[];
+// Set only after the business number is confirmed (international digits, no +).
 const orderWhatsApp='';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const find=id=>products.find(p=>p.id===id);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const imageWidths={0:1254,1:1312,2:1122,3:1123,4:1254,5:1254,8:1122,9:1086,10:1000,11:1288,12:1230,13:1254,14:1122,15:1052};
 const asset=(n,size='')=>'assets/look-'+String(n).padStart(2,'0')+(size?'-'+size:'')+'.webp';
+const url=p=>'product-'+p.id+'.html';
+const money=n=>'R'+Number(n).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
+const price=p=>typeof p.price==='number'?money(p.price):'Price on request';
 const heart='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.4c0 4.4-8.8 9.7-8.8 9.7S3.2 12.8 3.2 8.4a4.8 4.8 0 0 1 8.8-2.6 4.8 4.8 0 0 1 8.8 2.6Z"/></svg>';
-const zoomIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M7.5 10.5h6M10.5 7.5v6"/></svg>';
-const enquiryIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4V5zM8 9h8M8 13h5"/></svg>';
-const price=p=>p.price?'R'+p.price:'Price on request';
-let category='All',search='',sort='featured',saved=new Set(),active=null,toastTimeout;
-try{const stored=JSON.parse(localStorage.getItem('kamiliyou-saved')||'[]');saved=new Set(stored.filter(id=>products.some(p=>p.id===id)));}catch{}
-const motion=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function notify(message){const t=$('#toast');t.textContent=message;t.hidden=false;clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>{t.hidden=true},2200)}
-function refreshCount(){$('#savedCount').textContent=saved.size;$('#savedDialogCount').textContent='('+saved.size+')'}
-function updateFavorites(){
- $$('[data-save].favorite').forEach(b=>{const p=products.find(p=>p.id===b.dataset.save);b.setAttribute('aria-pressed',saved.has(p.id));b.setAttribute('aria-label',(saved.has(p.id)?'Remove from':'Add to')+' saved designs: '+p.name)});
- refreshCount();
+const clamp=n=>Math.max(1,Math.min(99,Math.trunc(Number(n)||1)));
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+let saved=new Set(),cart=[],toastTimer;
+function load(){
+  const w=read('kamiliyou-saved',[]), c=read('kamiliyou-cart',[]);
+  saved=new Set(Array.isArray(w)?w.filter(id=>find(id)):[]);
+  cart=Array.isArray(c)?c.filter(x=>x&&find(x.id)&&typeof x.option==='string'&&x.option.length<=100&&typeof x.qty==='number'&&x.qty>0).map(x=>({id:x.id,option:x.option,qty:clamp(x.qty)})):[];
+  const merged=new Map();
+  for(const line of cart){const key=JSON.stringify([line.id,line.option]),existing=merged.get(key);if(existing)existing.qty=clamp(existing.qty+line.qty);else merged.set(key,line)}
+  cart=[...merged.values()];
 }
-function render(){
- const query=search.trim().toLowerCase();
- let filtered=products.filter(p=>(category==='All'||p.category===category)&&(!query||(p.name+' '+p.category+' '+p.description).toLowerCase().includes(query)));
- if(sort==='name')filtered.sort((a,b)=>a.name.localeCompare(b.name));
- if(sort==='priced')filtered.sort((a,b)=>Number(!a.price)-Number(!b.price));
- $('#products').innerHTML=filtered.map((p,i)=>`<article class="product" style="animation-delay:${motion?Math.min(i,6)*28:0}ms"><div class="product-media"><button class="product-image" data-product="${p.id}" aria-label="View ${p.name}"><img src="${asset(p.images[0],'sm')}" srcset="${asset(p.images[0],'sm')} 480w, ${asset(p.images[0],'md')} 850w" sizes="(max-width: 740px) 46vw, (max-width:1050px) 31vw, 24vw" alt="${p.name}" loading="lazy" decoding="async"></button><button class="favorite" data-save="${p.id}" aria-pressed="${saved.has(p.id)}" aria-label="${saved.has(p.id)?'Remove from':'Add to'} saved designs: ${p.name}">${heart}</button><button class="quick-view" data-product="${p.id}">View design</button></div><div class="product-caption"><span class="category-tag">${p.category}</span><button class="product-name" data-product="${p.id}">${p.name}</button><span class="price ${p.price?'':'unpriced'}">${price(p)}</span></div></article>`).join('');
- $('#empty').hidden=filtered.length!==0;$('#resultCount').textContent=filtered.length+' '+(filtered.length===1?'design':'designs');
- $$('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===category)));
- $$('.desktop-nav [data-category]').forEach(a=>{a.classList.toggle('active',a.dataset.category===category);if(a.dataset.category===category)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- refreshCount();
+load();
+function persist(key,data){try{localStorage.setItem(key,JSON.stringify(data));return true}catch{notify('Browser storage unavailable. Changes may not survive a page refresh.');return false}}
+function notify(message,showBag=false){const t=$('.toast');if(!t)return;clearTimeout(toastTimer);$('[data-toast-text]').textContent=message;$('[data-toast-cart]').hidden=!showBag;t.hidden=false;toastTimer=setTimeout(()=>t.hidden=true,4200)}
+function counts(){
+  const qty=cart.reduce((n,l)=>n+l.qty,0);
+  $$('[data-cart-count]').forEach(el=>el.textContent=qty);
+  $$('[data-wishlist-count]').forEach(el=>{el.textContent=saved.size;el.hidden=!saved.size});
+  $$('.bag-action').forEach(el=>el.setAttribute('aria-label','Shopping bag, '+qty+' items'));
+  $$('.wishlist-action').forEach(el=>el.setAttribute('aria-label','Wishlist, '+saved.size+' saved items'));
 }
-function selectCategory(value,reset=false){category=value;if(reset){search='';$('#search').value=''}render()}
-function toggleSave(id){const p=products.find(p=>p.id===id);if(!p)return;const removed=saved.has(id);removed?saved.delete(id):saved.add(id);try{localStorage.setItem('kamiliyou-saved',JSON.stringify([...saved]))}catch{}updateFavorites();if($('#savedDialog').open)renderSaved();if(active&&$('#productDialog').open)syncDetailSave();if(!$('#productDialog').open&&!$('#savedDialog').open)notify(removed?'Removed from saved designs':'Design saved');}
-function syncDetailSave(){const b=$('#detailSave');if(b){b.innerHTML=heart+(saved.has(active)?' Saved design':' Save design');b.setAttribute('aria-pressed',String(saved.has(active)));}}
-function detailLink(id){const url=new URL(location.href);url.hash='design='+encodeURIComponent(id);return url.toString()}
-function enquiry(p){return 'Hello KamiliYou! I am interested in the '+p.name+(p.price?' ('+price(p)+')':'')+'. Please let me know the available sizes, price and how to order.\n'+detailLink(p.id)}
-async function copyText(text,status,success){
- try{await navigator.clipboard.writeText(text);if(status)status.textContent=success;else notify(success);return true}
- catch{if(!status){notify('Unable to access clipboard. Please copy the link from the detail view.');return false}
- const input=document.createElement('textarea');input.value=text;input.readOnly=true;input.setAttribute('aria-label','Text to copy');input.style.cssText='width:100%;min-height:100px;border:1px solid #ddd;padding:10px;font:14px inherit';status.replaceChildren(input);input.select();return false}
+function syncSaved(){
+  $$('[data-save]').forEach(b=>{const p=find(b.dataset.save);if(!p)return;const on=saved.has(p.id);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Remove from wishlist: ':'Save to wishlist: ')+p.name);if(b.classList.contains('save-product'))b.querySelector('span').textContent=on?'Saved to wishlist':'Save to wishlist'});
+  counts();
 }
-function openProduct(id){
- const p=products.find(p=>p.id===id);if(!p)return;active=id;
- if($('#savedDialog').open)$('#savedDialog').close();
- $('#productDetail').innerHTML=`<div class="detail-gallery"><div class="detail-image-wrap"><img id="detailImage" class="detail-image" src="${asset(p.images[0])}" alt="${p.name}"><button class="zoom-toggle" id="zoomToggle" aria-label="Zoom image" aria-pressed="false">${zoomIcon}</button></div>${p.images.length>1?`<div class="thumbs">${p.images.map((n,i)=>`<button class="thumb" data-image="${n}" aria-pressed="${i===0}" aria-label="View image ${i+1}"><img src="${asset(n,'sm')}" alt=""></button>`).join('')}</div>`:''}</div><div class="detail-copy"><span class="eyebrow">${p.category}</span><h2>${p.name}</h2><span class="price ${p.price?'':'unpriced'}">${price(p)}</span><p class="description">${p.description}</p><button id="enquire" class="primary" data-enquire="${p.id}">${enquiryIcon} ${orderWhatsApp?'Enquire on WhatsApp':'Copy product enquiry'}</button><button id="detailSave" class="secondary detail-save" data-save="${p.id}"></button><button class="share-link" data-share="${p.id}">Copy design link</button><div id="detailStatus" class="detail-status" role="status"></div><p class="details-note">Design imagery is illustrative. Please confirm fabric, sizing, availability and price before ordering.</p></div>`;
- syncDetailSave();if(!$('#productDialog').open)$('#productDialog').showModal();
+function save(id){if(!find(id))return;const yes=!saved.has(id);yes?saved.add(id):saved.delete(id);const persisted=persist('kamiliyou-saved',[...saved]);if($('#wishlist'))renderWishlist();syncSaved();if(persisted)notify(yes?'Added to your wishlist':'Removed from your wishlist')}
+function card(p,i=0){return `<article class="product" style="--delay:${Math.min(i,7)*30}ms"><div class="product-media"><a class="product-image ${p.category==='Bonnets'?'bonnet':''}" href="${url(p)}"><img src="${asset(p.images[0],'sm')}" srcset="${asset(p.images[0],'sm')} 480w, ${asset(p.images[0],'md')} 850w" sizes="(max-width: 700px) 47vw, (max-width: 1050px) 31vw, 24vw" alt="${esc(p.name)}" loading="lazy" decoding="async"></a><button class="favorite" type="button" data-save="${p.id}" aria-label="Save ${esc(p.name)}" aria-pressed="${saved.has(p.id)}">${heart}</button><a class="quick-view" href="${url(p)}">View product</a></div><div class="product-caption"><span class="category-tag">${esc(p.category)}</span><a class="product-name" href="${url(p)}">${esc(p.name)}</a><p class="price ${p.price==null?'unpriced':''}">${price(p)}</p></div></article>`}
+function cards(el,items){if(!el)return;el.innerHTML=items.map(card).join('');syncSaved()}
+if($('#featured'))cards($('#featured'),products.slice(0,4));
+if($('#related')){const p=find(document.body.dataset.product);if(p){const more=products.filter(x=>x.id!==p.id);cards($('#related'),[...more.filter(x=>x.category===p.category),...more.filter(x=>x.category!==p.category)].slice(0,4))}}
+function renderShop(){const section=$('.shop-section');if(!section)return;
+ const cat=section.dataset.category, q=$('#search').value.trim().toLowerCase(),order=$('#sort').value;
+ let items=products.filter(p=>(cat==='All'||p.category===cat)&&(!q||(p.name+' '+p.category+' '+p.description).toLowerCase().includes(q)));
+ if(order==='name')items.sort((a,b)=>a.name.localeCompare(b.name));
+ if(order==='low'||order==='high')items.sort((a,b)=>a.price==null?b.price==null?0:1:b.price==null?-1:order==='low'?a.price-b.price:b.price-a.price);
+ cards($('#products'),items);$('#resultCount').textContent=items.length+' '+(items.length===1?'product':'products');$('#empty').hidden=!!items.length;
 }
-function renderSaved(){let items=products.filter(p=>saved.has(p.id));$('#savedList').innerHTML=items.length?items.map(p=>`<div class="saved-row"><button data-product="${p.id}" aria-label="View ${p.name}"><img src="${asset(p.images[0],'sm')}" alt=""></button><div><button class="product-name" data-product="${p.id}">${p.name}</button><p>${price(p)}</p></div><button class="remove" data-save="${p.id}" aria-label="Remove ${p.name}">×</button></div>`).join(''):'<p class="saved-empty">Save any design using its heart icon to keep your favourites together.</p>';$('#copySaved').disabled=!items.length;$('#copyStatus').textContent='';refreshCount()}
-function openSaved(){renderSaved();$('#savedDialog').showModal()}
-function resetZoom(){const b=$('#zoomToggle'),wrap=$('.detail-image-wrap');if(b&&wrap){wrap.classList.remove('zoomed');b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Zoom image')}}
-document.addEventListener('click',e=>{
- let target=e.target.closest('button,a');if(!target)return;
- if(target.hasAttribute('data-filter'))selectCategory(target.dataset.filter);
- if(target.hasAttribute('data-category')){selectCategory(target.dataset.category,true);if($('#menuDialog').open)$('#menuDialog').close()}
- if(target.hasAttribute('data-product'))openProduct(target.dataset.product);
- if(target.hasAttribute('data-save'))toggleSave(target.dataset.save);
- if(target.hasAttribute('data-image')){$('#detailImage').src=asset(Number(target.dataset.image));$$('.thumb').forEach(b=>b.setAttribute('aria-pressed',String(b===target)));resetZoom()}
- if(target.hasAttribute('data-enquire')){const p=products.find(p=>p.id===target.dataset.enquire);if(p){if(orderWhatsApp)window.open('https://wa.me/'+orderWhatsApp+'?text='+encodeURIComponent(enquiry(p)),'_blank','noopener,noreferrer');else copyText(enquiry(p),$('#detailStatus'),'Enquiry copied. You can paste it into a message.')}}
- if(target.hasAttribute('data-share'))copyText(detailLink(target.dataset.share),$('#detailStatus'),'Design link copied.');
- if(target.id==='zoomToggle'){const on=$('.detail-image-wrap').classList.toggle('zoomed');target.setAttribute('aria-pressed',String(on));target.setAttribute('aria-label',on?'Zoom out':'Zoom image')}
- if(target.hasAttribute('data-close'))target.closest('dialog').close();
-});
-$$('dialog').forEach(d=>{d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('close',()=>{if(d.id==='productDialog'){active=null;if(location.hash.startsWith('#design='))history.replaceState(null,'',location.pathname+location.search+'#collection')}})});
-$('#search').addEventListener('input',e=>{search=e.target.value;render()});
-$('#sort').addEventListener('change',e=>{sort=e.target.value;render()});
-$('#searchToggle').addEventListener('click',()=>{$('#collection').scrollIntoView();$('#search').focus({preventScroll:true})});
-$('#reset').addEventListener('click',()=>selectCategory('All',true));
-$('#savedToggle').addEventListener('click',openSaved);
-$('#footerSaved').addEventListener('click',openSaved);
-$('#menuToggle').addEventListener('click',()=>$('#menuDialog').showModal());
-$('#backTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:motion?'smooth':'auto'}));
-$('#copySaved').addEventListener('click',()=>copyText('My KamiliYou saved designs:\n'+products.filter(p=>saved.has(p.id)).map(p=>'- '+p.name+' — '+price(p)+'\n  '+detailLink(p.id)).join('\n'),$('#copyStatus'),'Saved list copied.'));
-$('#year').textContent=new Date().getFullYear();
-render();
-if(motion&&'IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{for(const entry of entries){if(entry.isIntersecting){entry.target.classList.remove('pending');entry.target.classList.add('visible');observer.unobserve(entry.target)}}},{rootMargin:'0px 0px -30px 0px',threshold:.06});$$('.reveal').forEach(el=>{if(el.getBoundingClientRect().top>window.innerHeight){el.classList.add('pending');observer.observe(el)}})}
-function checkDesignHash(){if(location.hash.startsWith('#design=')){const id=location.hash.slice(8);if(products.some(p=>p.id===id))openProduct(id)}}
-window.addEventListener('hashchange',checkDesignHash);checkDesignHash();
+if($('#products')){const params=new URLSearchParams(location.search);$('#search').value=params.get('q')||'';$('#search').addEventListener('input',renderShop);$('#sort').addEventListener('change',renderShop);renderShop();if(params.get('search')==='1')$('#search').focus()}
+function renderWishlist(){const items=products.filter(p=>saved.has(p.id));cards($('#wishlist'),items);$('#wishlistEmpty').hidden=!!items.length}
+if($('#wishlist'))renderWishlist();
+function add(id,option,qty){const p=find(id);if(!p)return;const existing=cart.find(l=>l.id===id&&l.option===option);if(existing)existing.qty=clamp(existing.qty+qty);else cart.push({id,option,qty:clamp(qty)});
+ const ok=persist('kamiliyou-cart',cart);counts();if(ok)notify('Added to your shopping bag',true);
+}
+if($('#productForm')){
+ const p=find(document.body.dataset.product),option=$('#options');
+ if(p.category==='Bonnets'){
+   option.innerHTML='<label class="field-label" for="option">Print preference</label><select name="option" id="option" required><option value="">Select a preference</option><option>Lavender</option><option>Multicolour print</option><option>Patterned fabric</option><option>To be confirmed</option></select>';
+ }else{
+   option.innerHTML='<label class="field-label" for="option">Preferred size</label><select name="option" id="option" required><option value="">Select your preferred size</option>'+['XS','S','M','L','XL','XXL','Custom / to be confirmed'].map(s=>'<option>'+s+'</option>').join('')+'</select>';
+ }
+ $('#productForm').addEventListener('submit',e=>{e.preventDefault();if(!$('#productForm').reportValidity())return;add(p.id,$('#option').value,clamp($('#quantity').value))});
+ $$('[data-qty]').forEach(b=>b.addEventListener('click',()=>{$('#quantity').value=clamp(Number($('#quantity').value)+Number(b.dataset.qty))}));
+ $('#quantity').addEventListener('change',()=>$('#quantity').value=clamp($('#quantity').value));
+ $$('.thumb').forEach(b=>b.addEventListener('click',()=>{const n=Number(b.dataset.image),img=$('#galleryWrap img');img.src=asset(n,'md');img.srcset=asset(n,'sm')+' 480w, '+asset(n,'md')+' 850w, '+asset(n)+' '+(imageWidths[n]||1254)+'w';$$('.thumb').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#galleryWrap').classList.remove('zoomed');$('#zoom').setAttribute('aria-pressed','false');$('#zoom').textContent='Zoom +'}));
+ $('#zoom').addEventListener('click',()=>{const on=$('#galleryWrap').classList.toggle('zoomed');$('#zoom').setAttribute('aria-pressed',String(on));$('#zoom').textContent=on?'Zoom −':'Zoom +'});
+}
+function stats(){return cart.reduce((acc,line)=>{const p=find(line.id);acc.count+=line.qty;if(p.price==null)acc.unknown+=line.qty;else acc.total+=p.price*line.qty;return acc},{count:0,total:0,unknown:0})}
+function totals(checkout){const s=stats();return `<h2>Order summary</h2><div class="summary-line"><span>Items</span><strong>${s.count}</strong></div><div class="summary-line"><span>Priced subtotal</span><strong>${s.count===s.unknown?'—':money(s.total)}</strong></div>${s.unknown?`<div class="summary-line"><span>Price on request</span><span>${s.unknown} item${s.unknown===1?'':'s'}</span></div>`:''}<div class="summary-line"><span>Delivery</span><span>To be confirmed</span></div><div class="summary-total"><span>${s.unknown?'Total to be confirmed':'Subtotal before delivery'}</span><strong>${s.unknown?'—':money(s.total)}</strong></div><p class="form-note">Prices, availability and delivery will be confirmed before ordering. No payment is taken online.</p>${checkout?'<a class="text-link" href="cart.html">Edit shopping bag</a>':'<a class="primary" href="order.html">Continue to order enquiry</a>'}`}
+function renderCart(){if(!$('#cartItems'))return;$('#cartContent').hidden=!cart.length;$('#cartEmpty').hidden=!!cart.length;
+ $('#cartItems').innerHTML=cart.map((line,i)=>{const p=find(line.id);return `<article class="cart-row"><div class="cart-product"><a href="${url(p)}"><img src="${asset(p.images[0],'sm')}" alt="${esc(p.name)}"></a><div><a class="product-name" href="${url(p)}">${esc(p.name)}</a><p>${esc(line.option)}</p><p>${price(p)}</p><button class="remove-link" data-remove="${i}">Remove</button></div></div><div class="stepper cart-stepper"><button type="button" data-cart-index="${i}" data-delta="-1" aria-label="Decrease quantity of ${esc(p.name)}" ${line.qty===1?'disabled':''}>−</button><input type="number" value="${line.qty}" min="1" max="99" data-cart-qty="${i}" aria-label="Quantity of ${esc(p.name)}"><button type="button" data-cart-index="${i}" data-delta="1" aria-label="Increase quantity of ${esc(p.name)}" ${line.qty===99?'disabled':''}>+</button></div><div class="cart-line-price">${p.price==null?'On request':money(p.price*line.qty)}</div></article>`}).join('');
+ $('#cartSummary').innerHTML=totals(false);
+}
+function updateCart(){persist('kamiliyou-cart',cart);counts();renderCart();renderOrder()}
+if($('#cartItems')){renderCart();$('#cartItems').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-remove')){cart.splice(Number(b.dataset.remove),1);updateCart();return}if(b.hasAttribute('data-cart-index')){const i=Number(b.dataset.cartIndex);if(cart[i]){cart[i].qty=clamp(cart[i].qty+Number(b.dataset.delta));updateCart()}}});$('#cartItems').addEventListener('change',e=>{if(e.target.hasAttribute('data-cart-qty')){const i=Number(e.target.dataset.cartQty);if(cart[i]){cart[i].qty=clamp(e.target.value);updateCart()}}})}
+function renderOrder(){if(!$('#orderSummary'))return;$('#orderContent').hidden=!cart.length;$('#orderEmpty').hidden=!!cart.length;$('#orderSummary').innerHTML='<div class="order-mini">'+cart.map(line=>{const p=find(line.id);return `<div><img src="${asset(p.images[0],'sm')}" alt=""><section><strong>${esc(p.name)}</strong><p>${esc(line.option)} · Qty ${line.qty}</p><p>${p.price==null?'Price on request':money(p.price*line.qty)}</p></section></div>`}).join('')+'</div>'+totals(true);$('#enquiryResult').hidden=true}
+async function copy(text,textarea){try{await navigator.clipboard.writeText(text);return true}catch{textarea.focus();textarea.select();try{return document.execCommand('copy')}catch{return false}}}
+if($('#orderForm')){
+ renderOrder();
+ $('#orderForm').addEventListener('input',()=>{if(!$('#enquiryResult').hidden){$('#enquiryResult').hidden=true;notify('Details changed. Prepare your updated enquiry.')}});
+ $('#orderForm').addEventListener('submit',e=>{e.preventDefault();if(!cart.length)return;const s=stats(),lines=['Hello KamiliYou! I would like to enquire about the following pieces:','',...cart.map(line=>{const p=find(line.id);return '- '+p.name+' | '+line.option+' | Qty '+line.qty+' | '+(p.price==null?'Price on request':money(p.price*line.qty))}),'',s.count===s.unknown?'All prices on request.':'Priced subtotal: '+money(s.total),...(s.unknown?['Unpriced items: '+s.unknown]:[]),'Delivery and final total to be confirmed.'];const name=$('#customerName').value.trim(),area=$('#deliveryArea').value.trim(),notes=$('#notes').value.trim();if(name)lines.push('Name: '+name);if(area)lines.push('Delivery area: '+area);if(notes)lines.push('Requests: '+notes);lines.push('','Please confirm prices, sizes, availability and ordering details.');$('#enquiryText').value=lines.join('\n');$('#enquiryResult').hidden=false;$('#enquiryStatus').textContent='';const wa=$('#whatsappOrder');if(/^\d{8,15}$/.test(orderWhatsApp)){wa.href='https://wa.me/'+orderWhatsApp+'?text='+encodeURIComponent($('#enquiryText').value);wa.hidden=false;$('#enquiryHint').textContent='Copy, download or open the enquiry in WhatsApp. It has not been sent yet.'}$('#enquiryResult').scrollIntoView({behavior:'smooth',block:'start'})});
+ $('#copyOrder').addEventListener('click',async()=>{$('#enquiryStatus').textContent=await copy($('#enquiryText').value,$('#enquiryText'))?'Enquiry copied. You can paste it into a message.':'Please select and copy the enquiry text manually.'});
+ $('#downloadOrder').addEventListener('click',()=>{const blob=new Blob([$('#enquiryText').value],{type:'text/plain'}),href=URL.createObjectURL(blob),a=document.createElement('a');a.href=href;a.download='kamiliyou-order-enquiry.txt';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);$('#enquiryStatus').textContent='Enquiry downloaded. It has not been sent.'});
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-save], [data-menu], [data-close]');if(!b)return;if(b.hasAttribute('data-save'))save(b.dataset.save);if(b.hasAttribute('data-menu'))$('#menu').showModal();if(b.hasAttribute('data-close'))b.closest('dialog').close()});
+$('#menu').addEventListener('click',e=>{if(e.target===$('#menu'))$('#menu').close()});
+window.addEventListener('storage',e=>{if(['kamiliyou-cart','kamiliyou-saved'].includes(e.key)){load();if($('#wishlist'))renderWishlist();renderCart();renderOrder();syncSaved()}});
+window.addEventListener('pageshow',()=>{load();if($('#wishlist'))renderWishlist();renderCart();renderOrder();syncSaved()});
+$$('[data-year]').forEach(e=>e.textContent=new Date().getFullYear());syncSaved();

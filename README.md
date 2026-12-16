@@ -1,30 +1,64 @@
-# KamiliYou
+# KamiliYou — storefront
 
-The KamiliYou fashion catalogue for `kamiliyou.co.za`.
+Multi-page, responsive ecommerce storefront for `kamiliyou.co.za`.
+Pure HTML, CSS and JavaScript, with no package dependencies or payment processing.
 
-A responsive, dependency-free static website built with HTML, CSS and JavaScript. It includes the traditional fashion and satin bonnet catalogue, locally hosted fonts, responsive WebP product photography, product detail views, search, category filtering, favourites and enquiry controls.
-
-## Run locally
-
-From the repository root, start a static web server:
+## Start locally
 
 ```sh
 python -m http.server 8000
 ```
 
-Open http://localhost:8000.
+Open http://localhost:8000. In the Sites development checkout, serve `dist/` instead.
 
-## Deploy
+## Pages
 
-No build step or dependency installation is required. Deploy the repository root (including `assets/`) to any static hosting provider. For DirectAdmin, upload the website files into the domain's document root.
+- Homepage, shop all, dresses, tops and bonnets
+- Eight individually addressable product detail pages
+- Wishlist and shopping bag
+- Order enquiry with a copyable/downloadable summary
+- About and shopping help
 
-## Update the catalogue
+Product pages support gallery selection, image zoom, preferred size or print,
+quantity, wishlist, and add to bag. Cart quantities and wishlist are stored
+locally in the browser. The cart separates confirmed prices from items priced on request.
+No orders are transmitted automatically, and customers are not charged.
 
-- `index.html`: page structure and metadata
-- `style.css`: responsive styles, typography and animations
-- `app.js`: catalogue products and interactive behaviour
-- `assets/`: product images, responsive image variants, local fonts and favicon
+## Update and deploy
 
-The featured Ankara Medallion Dress is priced at R350. Other products display price on request until their prices are confirmed. Set `orderWhatsApp` in `app.js` to the verified business WhatsApp number in international format (digits only) to enable direct WhatsApp enquiries. No payment processing or backend is included.
+- `scripts/build-pages.py`: shared page templates, product catalogue, confirmed prices, metadata, sitemap
+- `catalog.js`: generated product data
+- `app.js`: storefront behaviour
+- `style.css`: responsive styles and motion
+- `assets/`: original and responsive WebP product images, icons and fonts
 
-Inter font files are distributed under the SIL Open Font License included in `assets/fonts/OFL.txt`.
+Regenerate the static HTML and catalogue after editing product data or page templates:
+
+```sh
+python scripts/build-pages.py .
+node --check app.js
+python scripts/check-site.py .
+```
+
+In the managed Sites checkout, omit the output argument to regenerate `dist/`.
+
+Deploy the repository root (including all HTML files, scripts, CSS, and assets)
+to a static host or the domain document root. No build is necessary to serve
+the committed files.
+
+## Business configuration still required
+
+The Ankara Medallion Dress is priced at R350. Other item prices and actual
+size/print availability have not been supplied. Confirm the business's delivery
+and returns terms before accepting orders. Size/print selections are requests,
+not live inventory. Set the verified international business WhatsApp number
+(digits only) in `app.js` as `orderWhatsApp` to enable the optional WhatsApp
+enquiry link. Until then, customers can copy or download the enquiry locally.
+No payment gateway, server-side order recording, stock management or customer
+accounts are included.
+
+The domain is prepared in page metadata and the sitemap, but hosting and DNS
+must be connected separately.
+
+Inter font files are distributed under the SIL Open Font License in
+`assets/fonts/OFL.txt`.
