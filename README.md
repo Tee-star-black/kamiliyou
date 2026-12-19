@@ -95,3 +95,19 @@ Pointer effects are limited to precise hover devices; shopping and navigation
 remain functional without animation or JavaScript enhancement (core cart still
 requires app.js).
 
+
+## Catalogue discovery
+
+Homepage, collection and related-product grids are pre-rendered in HTML. The
+search and price controls progressively enhance these cards when JavaScript
+loads. Search accepts multiple words, including colourway names and garment
+details, and displays the matching colourway, with concept renders clearly
+labelled and priced on request. A confirmed-price filter never treats concept
+renders as priced stock. Search, price and sort selections are retained in
+the URL so a filtered collection can be refreshed or shared.
+
+After adding a selection, the product page shows an accessible bag preview
+with the chosen colour, preference, quantity and known price; the customer
+can continue browsing or review the full bag. This does not place an order or
+charge a customer. Product-specific social images and canonical URLs are
+generated from the same catalogue.

@@ -49,10 +49,16 @@ if len(canonical)!=20:errors.append(f"Expected 20 clean storefront routes, got {
 catalog=(root/"catalog.js").read_text()
 products=json.loads(re.search(r"window\.CATALOG = (.*?);\nwindow\.IMAGE_WIDTHS",catalog,re.S).group(1))
 widths=json.loads(re.search(r"window\.IMAGE_WIDTHS = (.*?);",catalog).group(1))
+for page,expected in [("index.html",4),("shop/index.html",8),("dresses/index.html",3),("tops/index.html",4),("bonnets/index.html",1),("search/index.html",8)]:
+ content=(root/page).read_text()
+ if content.count('<article class="product">')!=expected:errors.append(f"{page}: missing pre-rendered product cards")
+ if '<meta property="og:image"' not in content:errors.append(f"{page}: missing social preview")
 for p in products:
  product_path=root/"products"/p["slug"]/"index.html"
  if not product_path.is_file():errors.append(f"Missing product route: {p['slug']}")
  content=product_path.read_text() if product_path.is_file() else ""
+ if '<article class="product">' not in content:errors.append(f"Missing pre-rendered related designs: {p['id']}")
+ if f'/assets/look-{p["images"][0]:02d}-md.webp' not in content:errors.append(f"Missing product image: {p['id']}")
  if len(p["variants"])<2:errors.append(f"Missing colourway: {p['id']}")
  if p["variants"][0]["id"]!="original":errors.append(f"No original colourway: {p['id']}")
  if len(set(v["id"] for v in p["variants"]))!=len(p["variants"]):errors.append(f"Duplicate variant: {p['id']}")

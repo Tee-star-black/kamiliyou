@@ -74,6 +74,21 @@ def editorial_image(name,alt,loading="lazy",sizes="(max-width: 700px) 100vw, 55v
     return f'<img src="{prefix}-md.webp" srcset="{prefix}-sm.webp 560w, {prefix}-md.webp 960w, {prefix}.webp 1440w" sizes="{sizes}" alt="{escape(alt)}" loading="{loading}" decoding="async"{" fetchpriority=\"high\"" if loading=="eager" else ""}>'
 def navlink(path,label,active):return f'<a href="{path}"{" aria-current=\"page\"" if active==path else ""}>{label}</a>'
 links=[("shop.html","Shop all"),("dresses.html","Dresses"),("tops.html","Tops"),("bonnets.html","Bonnets")]
+# Render the collection into the HTML itself. JavaScript progressively enhances
+# these same cards, so browsing remains possible before scripts load.
+def card(p):
+    href=route(f"product-{p['id']}.html")
+    name=escape(p["name"])
+    price=f"R{p['price']:.2f}" if "price" in p else "Price on request"
+    colours="".join(f'<a class="card-swatch" href="{href}{("?colour="+v["id"]) if v["id"]!="original" else ""}" aria-label="View {escape(v["name"])} — {name}" title="{escape(v["name"])}"><span class="colour-swatch" style="--swatch:{v["swatch"]}"></span></a>' for v in p["variants"])
+    photo=image(p["images"][0],p["name"],size="sm",sizes="(max-width: 740px) 47vw, (max-width: 1050px) 31vw, 24vw")
+    return f'<article class="product"><div class="product-media"><a class="product-image {("bonnet" if p["category"]=="Bonnets" else "")}" href="{href}">{photo}</a><button hidden class="favorite" type="button" data-save="{p["id"]}" aria-label="Save {name}" aria-pressed="false">{icon("heart")}</button></div><div class="product-caption"><span class="category-tag">{p["category"]}</span><a class="product-name" href="{href}">{name}</a><p class="price {("unpriced" if "price" not in p else "")}">{price}</p><div class="card-colours" aria-label="Colour options">{colours}<span>{len(p["variants"])} colours</span></div><a class="card-cta" href="{href}" aria-label="Choose options for {name}">Choose options</a></div></article>'
+def cards(items):
+    return "".join(card(p) for p in items)
+def related(p):
+    others=[x for x in products if x!=p]
+    return sorted(others,key=lambda x:x["category"]!=p["category"])[:4]
+
 def shell(filename,title,description,body,page,product="",active=""):
     nav="".join(navlink(path,label,active) for path,label in links)
     desktop_nav="".join(navlink(path,label,active or filename) for path,label in [("index.html","Home"),*links,("about.html","About")])
@@ -81,6 +96,8 @@ def shell(filename,title,description,body,page,product="",active=""):
     meta=escape(description,quote=True)
     asset_version=lambda name:hashlib.sha256((OUT/name).read_bytes()).hexdigest()[:12]
     home_assets=(f'<link rel="stylesheet" href="editorial-home.css?v={asset_version("editorial-home.css")}"><script src="editorial-home.js?v={asset_version("editorial-home.js")}" defer></script>' if page=="home" else "")
+    share_image=f"assets/look-{next(p for p in products if p['id']==product)['images'][0]:02d}-md.webp" if product else {"dresses.html":"assets/editorial-dresses.webp","tops.html":"assets/editorial-tops.webp","bonnets.html":"assets/editorial-beauty.webp"}.get(filename,"assets/editorial-campaign.webp")
+    robots='<meta name="robots" content="noindex,follow">' if page in ("search","wishlist","cart","order") else ""
     main=f'''<!doctype html>
 <html lang="en-ZA">
 <head>
@@ -88,7 +105,7 @@ def shell(filename,title,description,body,page,product="",active=""):
 <meta name="theme-color" content="#ffffff">
 <title>{escape(title)} | KamiliYou</title><meta name="description" content="{meta}">
 <link rel="canonical" href="https://kamiliyou.co.za{route(filename)}">
-<meta property="og:title" content="{escape(title,quote=True)} | KamiliYou"><meta property="og:description" content="{meta}"><meta property="og:type" content="website"><meta property="og:image" content="https://kamiliyou.vercel.app/assets/editorial-campaign.webp">
+<meta property="og:title" content="{escape(title,quote=True)} | KamiliYou"><meta property="og:description" content="{meta}"><meta property="og:type" content="website"><meta property="og:url" content="https://kamiliyou.co.za{route(filename)}"><meta property="og:image" content="https://kamiliyou.co.za/{share_image}"><meta name="twitter:card" content="summary_large_image">{robots}
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="preload" href="assets/fonts/inter-regular.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="style.css?v={asset_version('style.css')}"><link rel="stylesheet" href="motion.css?v={asset_version('motion.css')}">
 <script src="catalog.js?v={asset_version('catalog.js')}" defer></script><script src="app.js?v={asset_version('app.js')}" defer></script><script src="motion.js?v={asset_version('motion.js')}" defer></script>
@@ -117,6 +134,7 @@ def shell(filename,title,description,body,page,product="",active=""):
 <div class="footer-links"><h3>Your shopping</h3><a href="cart.html">Shopping bag</a><a href="wishlist.html">Wishlist</a><a href="order.html">Order enquiry</a></div>
 </div><div class="wrapper footer-bottom"><span>© <span data-year>2026</span> KamiliYou</span><span>South Africa · ZAR</span></div></footer>
 <dialog class="menu-dialog" id="menu"><div class="drawer-head"><a class="wordmark" href="index.html">KamiliYou<span>.</span></a><button class="icon-button" data-close aria-label="Close menu">{icon("close")}</button></div><nav aria-label="Mobile navigation">{mobile_nav}</nav></dialog>
+<dialog class="bag-dialog" id="bagDialog" aria-labelledby="bagDialogTitle"><div class="bag-dialog-head"><h2 id="bagDialogTitle">Added to your bag</h2><button class="icon-button" data-close aria-label="Close bag preview">{icon("close")}</button></div><div id="bagPreview" class="bag-preview"></div><div class="bag-dialog-actions"><a class="primary" href="cart.html">View shopping bag</a><button class="secondary" type="button" data-close>Continue shopping</button></div></dialog>
 <div class="toast" role="status" aria-live="polite" hidden><span data-toast-text></span><a href="cart.html" data-toast-cart hidden>View bag</a></div>
 </body></html>'''
     # Root-relative routes and assets are deliberate: no nested page can resolve
@@ -162,8 +180,7 @@ home=f'''
 <section class="home-shop">
   <div class="wrapper">
     <div class="home-heading"><h2>The boutique edit.</h2><a class="text-link" href="shop.html">View all pieces</a></div>
-    <div class="products" id="featured"></div>
-    <noscript><p><a class="text-link" href="shop.html">Browse the complete collection</a></p></noscript>
+    <div class="products" id="featured">{cards(products[:4])}</div>
   </div>
 </section>
 <section class="satin-story">
@@ -179,12 +196,13 @@ for cat in ["All","Dresses","Tops","Bonnets","Search"]:
     desc={"All":"Explore the complete collection.","Dresses":"Statement prints, gathered silhouettes and beautiful details.","Tops":"Playful prints and versatile, flowing silhouettes.","Bonnets":"Colourful satin essentials for your everyday routine.","Search":"Search the collection by product, print or category."}[cat]
     category_media={"Dresses":editorial_image("dresses","Emerald Ankara dress",sizes="250px"),"Tops":editorial_image("tops","Cobalt floral top",sizes="250px"),"Bonnets":editorial_image("beauty","Emerald satin bonnet",sizes="250px")}
     heading=pagehead(title,desc) if cat in ("All","Search") else f'<div class="wrapper collection-heading">{breadcrumb(title)}<div class="collection-title"><h1>{title}</h1><p>{desc}</p><a class="text-link" href="shop.html">View entire collection</a></div><div class="collection-image">{category_media[cat]}</div></div>'
+    collection=[p for p in products if cat in ("All","Search") or p["category"]==cat]
     body=heading+f'''
 <section class="wrapper shop-section" data-category="{'All' if cat=='Search' else cat}">
-<div class="toolbar"><nav class="filters" aria-label="Product categories">{''.join(navlink(p,l,filename) for p,l in links)}</nav><label class="search-box">{icon("search")}<input id="search" type="search" placeholder="Search products" aria-label="Search products"></label></div>
-<div class="results-line"><span id="resultCount" aria-live="polite"></span><label>Sort by <select id="sort" aria-label="Sort products"><option value="featured">Featured</option><option value="name">Name A–Z</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label></div>
-<div class="products" id="products"></div>
-<div class="empty" id="empty" hidden><h2>No products found</h2><p>Try another search or explore the full collection.</p><a class="secondary" href="shop.html">Shop all</a></div>
+<div class="toolbar"><nav class="filters" aria-label="Product categories">{''.join(navlink(p,l,filename) for p,l in links)}</nav><label class="search-box" data-shop-control hidden>{icon("search")}<input id="search" type="search" placeholder="Search styles and colours" aria-label="Search products" maxlength="100"></label></div>
+<div class="results-line"><span id="resultCount" aria-live="polite">{len(collection)} products</span><div class="shop-controls" data-shop-control hidden><label>Price <select id="priceFilter" aria-label="Filter by price"><option value="all">All prices</option><option value="priced">Confirmed price</option><option value="request">On request</option></select></label><label>Sort by <select id="sort" aria-label="Sort products"><option value="featured">Featured</option><option value="name">Name A–Z</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></label><button class="text-link" id="resetFilters" type="button" hidden>Clear filters</button></div></div>
+<div class="products" id="products">{cards(collection)}</div>
+<div class="empty" id="empty" hidden><h2>No products found</h2><p>Try another search or explore the full collection.</p><button class="secondary" type="button" id="clearEmpty">Clear search and filters</button><a class="text-link" href="shop.html">Browse all categories</a></div>
 </section>'''
     shell(filename,title,desc,body,"search" if cat=="Search" else "shop",active=filename)
 for p in products:
@@ -194,17 +212,17 @@ for p in products:
 <div class="product-detail"><div class="gallery"><div class="gallery-main" id="galleryWrap">{image(p["images"][0],title,loading="eager",sizes="(max-width:700px) 95vw, 50vw")}<button class="zoom-button" id="zoom" aria-label="Zoom product photo" aria-pressed="false">Zoom +</button></div>
 <div class="thumbnails" id="thumbs">{''.join(f'<button class="thumb" data-image="{n}" aria-label="Product image {i+1}" aria-pressed="{str(i==0).lower()}"><img src="assets/look-{n:02d}-sm.webp" alt="" loading="lazy"></button>' for i,n in enumerate(p["images"])) if len(p["images"])>1 else ""}</div></div>
 <div class="product-info"><a class="category-tag" href="{p["category"].lower()}.html">{p["category"]}</a><h1>{escape(title)}</h1><p class="product-price" id="productPrice" aria-live="polite">{price}</p><p class="description" id="productDescription">{escape(p["description"])}</p>
-<form id="productForm">
+<noscript><p class="form-note">Enable JavaScript to choose preferences and prepare an order enquiry.</p></noscript><form id="productForm">
 <fieldset class="colour-selector"><legend>Colour <span id="selectedColour">{escape(p["variants"][0]["name"])}</span></legend><div id="colours" class="colour-options">{''.join(f'<button class="colour-option" type="button" data-variant="{v["id"]}" aria-pressed="{str(i==0).lower()}" aria-label="{escape(v["name"])}"><span class="colour-swatch" style="--swatch:{v["swatch"]}"></span><span>{escape(v["name"])}</span></button>' for i,v in enumerate(p["variants"]))}</div><p class="colour-note" id="colourNote">Alternate colourways are design previews; fabric and availability are confirmed on enquiry.</p></fieldset>
 <div id="options"></div>
 <div class="quantity-field"><label class="field-label" for="quantity">Quantity</label><div class="stepper"><button type="button" data-qty="-1" aria-label="Decrease quantity">−</button><input type="number" id="quantity" name="quantity" min="1" max="99" value="1" required aria-label="Quantity"><button type="button" data-qty="1" aria-label="Increase quantity">+</button></div></div>
-<div class="product-actions"><button class="primary" type="submit">Add to bag</button><button class="secondary save-product" type="button" data-save="{p["id"]}" aria-pressed="false">{icon("heart")} <span>Save to wishlist</span></button></div>
+<div class="product-actions"><button class="primary" type="submit" disabled id="addToBag">Add to bag</button><button class="secondary save-product" type="button" data-save="{p["id"]}" aria-pressed="false">{icon("heart")} <span>Save to wishlist</span></button></div>
 </form>
 <p class="availability-note">Order by enquiry. We will confirm your chosen size, colour, price and availability before you order.</p>
 <details class="product-accordion"><summary>Product details</summary><p><span id="productDetailsDescription">{escape(p["description"])}</span> Product photographs illustrate the design; confirm fabric and finish when enquiring.</p></details>
 <details class="product-accordion"><summary>Delivery &amp; returns</summary><p>Delivery options, costs, lead times and returns terms will be confirmed with you before an order is agreed. <a href="delivery.html">Read shopping help</a>.</p></details>
 </div></div></section>
-<section class="wrapper section related"><div class="section-heading"><h2>You may also like</h2><a class="text-link" href="shop.html">Shop all</a></div><div class="products" id="related"></div></section>'''
+<section class="wrapper section related"><div class="section-heading"><h2>You may also like</h2><a class="text-link" href="shop.html">Shop all</a></div><div class="products" id="related">{cards(related(p))}</div></section>'''
     shell(f'product-{p["id"]}.html',title,p["description"],body,"product",p["id"],f'{p["category"].lower()}.html')
 shell("wishlist.html","Wishlist","Save your favourite KamiliYou designs.",pagehead("Wishlist","Your saved favourites, ready whenever you are.")+'''<section class="wrapper section"><div class="products" id="wishlist"></div><div class="empty" id="wishlistEmpty" hidden><h2>Your wishlist is empty</h2><p>Save the designs you love by selecting the heart.</p><a href="shop.html" class="primary">Explore the collection</a></div></section>''',"wishlist")
 shell("cart.html","Shopping bag","Review the pieces you want to order.",pagehead("Shopping bag","Review your selections before preparing an order enquiry.")+'''<section class="wrapper cart-section"><div id="cartContent" class="commerce-grid"><div><div class="cart-table-header"><span>Product</span><span>Quantity</span><span>Subtotal</span></div><div id="cartItems"></div><a class="text-link continue" href="shop.html">Continue shopping</a></div><aside class="summary" id="cartSummary"></aside></div><div class="empty" id="cartEmpty" hidden><h2>Your bag is empty</h2><p>Discover traditional fashion and satin essentials in the collection.</p><a class="primary" href="shop.html">Start shopping</a></div></section>''',"cart")
@@ -218,5 +236,5 @@ shell("delivery.html","Delivery & returns","Find out how delivery and returns te
 # index.html in each directory and the canonical URL is always the clean route.
 indexable=["index.html","shop.html","dresses.html","tops.html","bonnets.html","about.html","help.html","delivery.html"]+[f"product-{p['id']}.html" for p in products]
 (OUT/"sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'<url><loc>https://kamiliyou.co.za{route(name)}</loc></url>\n' for name in indexable)+'</urlset>\n')
-(OUT/"robots.txt").write_text("User-agent: *\nDisallow: /cart/\nDisallow: /wishlist/\nDisallow: /order/\nDisallow: /search/\nDisallow: /cart.html\nDisallow: /wishlist.html\nDisallow: /order.html\nDisallow: /search.html\nSitemap: https://kamiliyou.co.za/sitemap.xml\n")
+(OUT/"robots.txt").write_text("User-agent: *\nSitemap: https://kamiliyou.co.za/sitemap.xml\n")
 
